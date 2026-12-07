@@ -1,6 +1,12 @@
 # Build .rpm (Fedora) and .deb (Debian) packages on every `v*` tag push,
-# then attach them to a draft GitHub Release that the maintainer reviews
-# and publishes manually.
+# sign them, and attach them to a draft GitHub Release that the maintainer
+# reviews and publishes manually.
+#
+# Signing is keyless (Sigstore): no private key exists in this repository or
+# in its secrets, and none can be stolen from them. cosign trades the
+# workflow's OIDC token for a short-lived certificate, so the signature
+# attests which workflow, at which tag, produced the file. README.md shows
+# the verification command.
 #
 # The package builds themselves live in packages.yml, which tests.yml also
 # calls on ordinary pushes — so a packaging mistake surfaces before a tag is
@@ -63,6 +69,11 @@ jobs:
           python -m build
 
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # PEP 740 attestations, signed with the same OIDC identity that
+          # authorises the upload. Stated rather than left to the default so
+          # it does not quietly disappear in a future version of the action.
+          attestations: true
 
   # ---------------------------------------------------------------------------
   # Create / update the draft GitHub Release with both sets of artefacts.
@@ -72,17 +83,47 @@ jobs:
     name: Draft release with packages
     needs: [packages]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the draft release
+      id-token: write   # keyless signing: the OIDC token is the identity
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: List collected artefacts
-        run: ls -laR dist
+
+      - name: Gather the artefacts
+        run: |
+          mkdir -p release
+          mv dist/rpm/*.rpm dist/deb/*.deb release/
+          ls -la release
+
+      - name: Checksums
+        # Not a signature — it is what makes one signature cover everything,
+        # and it is what someone without cosign can still check by hand.
+        run: |
+          cd release
+          sha256sum -- *.rpm *.deb > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign every artefact
+        # Keyless. There is no private key anywhere in this repository or in
+        # its secrets: cosign exchanges the workflow's OIDC token for a
+        # short-lived certificate, and the signature records which workflow,
+        # at which tag, produced the file. A program that exists to make
+        # signatures verifiable should not ship unverifiable binaries, and a
+        # long-lived signing key sitting in a CI secret is the one thing
+        # worse than no signature at all.
+        run: |
+          cd release
+          for f in *.rpm *.deb SHA256SUMS; do
+            cosign sign-blob --yes "$f" --bundle "$f.sigstore.json"
+          done
+          ls -la
 
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
           generate_release_notes: true
-          files: |
-            dist/rpm/*.rpm
-            dist/deb/*.deb
+          files: release/*

@@ -83,6 +83,28 @@ sudo apt install ./sigillum_<VERSION>_all.deb
 
 The packages declare all runtime dependencies (GTK 3, Poppler, `python3-endesive`, etc.) so no virtualenv is needed. Shell completion (bash and zsh) is installed automatically. To build the packages yourself instead of downloading them, see [`packaging/README.md`](packaging/README.md).
 
+#### Verifying what you downloaded
+
+Every release asset is signed, and so is the `SHA256SUMS` file listing them. The quick check needs nothing but coreutils:
+
+```bash
+sha256sum -c SHA256SUMS
+```
+
+That tells you the files are intact, not who made them. For that, verify the signature with [cosign](https://github.com/sigstore/cosign) — replace `<VERSION>` with the tag you downloaded:
+
+```bash
+cosign verify-blob SHA256SUMS \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity \
+    "https://github.com/piuma/sigillum/.github/workflows/release.yml@refs/tags/v<VERSION>"
+```
+
+There is no signing key to trust, and none to steal: the signature is keyless, and what it attests is that *this exact file was produced by the release workflow of this repository, at that tag*. Verifying `SHA256SUMS` and then running `sha256sum -c` covers every asset; each `.rpm` and `.deb` also carries its own `.sigstore.json` bundle if you prefer to check one file directly.
+
+Packages published to PyPI carry [PEP 740](https://peps.python.org/pep-0740/) attestations, which PyPI verifies and displays on the project page.
+
 #### Distro compatibility matrix
 
 Sigillum needs `python3-cryptography >= 42.0`. Older distros ship 38–41:
