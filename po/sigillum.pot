@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-07 11:43+0100\n"
+"POT-Creation-Date: 2026-12-07 12:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -816,8 +816,8 @@ msgstr ""
 
 #: src/sigillum/cli.py:1179
 msgid ""
-"check GitHub for newer releases: auto follows the install channel (on for "
-"pip/Flatpak, off for distro packages)"
+"check GitHub for newer releases: auto follows the install channel (on "
+"everywhere except a source checkout)"
 msgstr ""
 
 #: src/sigillum/cli.py:1183
@@ -1104,25 +1104,45 @@ msgstr ""
 msgid "not a TSD file"
 msgstr ""
 
-#: src/sigillum/core/update.py:96
-msgid "Update with: pip install --upgrade sigillum"
-msgstr ""
-
-#: src/sigillum/core/update.py:98
-msgid "Update with: flatpak update io.github.piuma.sigillum"
+#: src/sigillum/core/update.py:100
+msgid "PyPI (pip)"
 msgstr ""
 
 #: src/sigillum/core/update.py:101
+msgid "Flatpak"
+msgstr ""
+
+#: src/sigillum/core/update.py:102
+msgid "distribution package"
+msgstr ""
+
+#: src/sigillum/core/update.py:103
+msgid "source checkout"
+msgstr ""
+
+#: src/sigillum/core/update.py:104
+msgid "unknown"
+msgstr ""
+
+#: src/sigillum/core/update.py:109
+msgid "Update with: pip install --upgrade sigillum"
+msgstr ""
+
+#: src/sigillum/core/update.py:111
+msgid "Update with: flatpak update io.github.piuma.sigillum"
+msgstr ""
+
+#: src/sigillum/core/update.py:114
 msgid ""
 "Installed from your distribution's packages: the update will arrive through "
 "the package manager."
 msgstr ""
 
-#: src/sigillum/core/update.py:105
+#: src/sigillum/core/update.py:118
 msgid "Running from a source checkout: git pull."
 msgstr ""
 
-#: src/sigillum/core/update.py:106
+#: src/sigillum/core/update.py:119
 #, python-brace-format
 msgid "Downloads: {url}"
 msgstr ""

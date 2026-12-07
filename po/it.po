@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-07 11:43+0100\n"
+"POT-Creation-Date: 2026-12-07 12:25+0100\n"
 "PO-Revision-Date: 2026-05-22 10:20+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -134,22 +134,22 @@ msgstr "Formato: {value}"
 
 #: src/sigillum/cli.py:374
 msgid "the whole file"
-msgstr ""
+msgstr "l'intero file"
 
 #: src/sigillum/cli.py:376
 #, python-brace-format
 msgid "{signed}/{total} bytes + appended validation data"
-msgstr ""
+msgstr "{signed}/{total} byte + dati di validazione aggiunti"
 
 #: src/sigillum/cli.py:379
 #, python-brace-format
 msgid "ONLY {signed} of {total} bytes — MODIFIED AFTER SIGNING"
-msgstr ""
+msgstr "SOLO {signed} byte su {total} — MODIFICATO DOPO LA FIRMA"
 
 #: src/sigillum/cli.py:381
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Covered: {value}"
-msgstr "Configurato: {value}"
+msgstr "Coperto: {value}"
 
 #: src/sigillum/cli.py:386
 msgid "  No signer found."
@@ -208,9 +208,9 @@ msgid "UNTRUSTED"
 msgstr "NON fidata"
 
 #: src/sigillum/cli.py:402
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "  Revocation:  {state}"
-msgstr "  Catena:      {state}"
+msgstr "  Revoca:      {state}"
 
 #: src/sigillum/cli.py:405
 msgid "not trusted"
@@ -237,27 +237,27 @@ msgstr "VALIDO"
 
 #: src/sigillum/cli.py:422
 msgid "unknown date"
-msgstr ""
+msgstr "data sconosciuta"
 
 #: src/sigillum/cli.py:424
 #, python-brace-format
 msgid "REVOKED on {when}{reason}"
-msgstr ""
+msgstr "REVOCATO il {when}{reason}"
 
 #: src/sigillum/cli.py:427
 #, python-brace-format
 msgid "not revoked ({source})"
-msgstr ""
+msgstr "non revocato ({source})"
 
 #: src/sigillum/cli.py:429
 #, python-brace-format
 msgid "the responder does not know this certificate ({source})"
-msgstr ""
+msgstr "il responder non conosce questo certificato ({source})"
 
 #: src/sigillum/cli.py:432
 #, python-brace-format
 msgid "could not be checked{detail}"
-msgstr ""
+msgstr "non è stato possibile verificarlo{detail}"
 
 #: src/sigillum/cli.py:452
 msgid ""
@@ -273,9 +273,9 @@ msgid "timestamping failed: {ex}"
 msgstr "marca temporale fallita: {ex}"
 
 #: src/sigillum/cli.py:497
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "could not write output: {ex}"
-msgstr "impossibile leggere {path}: {ex}"
+msgstr "impossibile scrivere l'output: {ex}"
 
 #: src/sigillum/cli.py:521 src/sigillum/core/crypto.py:111
 msgid "unsupported algorithm: {algo!r}. Valid: {valid}"
@@ -454,7 +454,7 @@ msgstr "(nessuno)"
 
 #: src/sigillum/cli.py:844
 msgid "Extra PKCS#11 search paths:"
-msgstr ""
+msgstr "Percorsi di ricerca PKCS#11 aggiuntivi:"
 
 #: src/sigillum/cli.py:847
 #, python-brace-format
@@ -666,6 +666,8 @@ msgid ""
 "look up revocation online (OCSP, then CRL) when the signature carries no "
 "validation data; embedded data is always checked"
 msgstr ""
+"verifica la revoca online (OCSP, poi CRL) quando la firma non porta "
+"dati di validazione; i dati incorporati sono sempre verificati"
 
 #: src/sigillum/cli.py:1071
 msgid "machine-readable JSON output"
@@ -693,27 +695,30 @@ msgstr "formato output (default: tsd)"
 
 #: src/sigillum/cli.py:1089
 msgid "extract the embedded payload from a .p7m (CMS enveloping)"
-msgstr ""
+msgstr "estrae il contenuto incorporato in un .p7m (CMS enveloping)"
 
 #: src/sigillum/cli.py:1091
 msgid ""
 "Extract the original document carried inside a CAdES enveloping signature. "
 "Fails on detached signatures."
 msgstr ""
+"Estrae il documento originale contenuto in una firma CAdES enveloping. "
+"Fallisce sulle firme detached."
 
 #: src/sigillum/cli.py:1095
 msgid ".p7m file to extract"
-msgstr ""
+msgstr "file .p7m da cui estrarre"
 
 #: src/sigillum/cli.py:1097
-#, fuzzy
 msgid "output file (default: strip the .p7m suffix)"
-msgstr "file di output (default: derivato dall'input)"
+msgstr "file di output (default: senza il suffisso .p7m)"
 
 #: src/sigillum/cli.py:1099
 msgid ""
 "extract only one CMS layer instead of recursing into nested .p7m wrappers"
 msgstr ""
+"estrae un solo livello CMS invece di scendere ricorsivamente nei .p7m "
+"annidati"
 
 #: src/sigillum/cli.py:1105
 msgid "encrypt a file (symmetric or asymmetric)"
@@ -834,12 +839,12 @@ msgstr "logo per la firma visibile"
 
 #: src/sigillum/cli.py:1179
 msgid ""
-"check GitHub for newer releases: auto follows the install channel (on for "
-"pip/Flatpak, off for distro packages)"
+"check GitHub for newer releases: auto follows the install channel (on "
+"everywhere except a source checkout)"
 msgstr ""
-"controlla su GitHub se ci sono release più recenti: auto segue il canale di "
-"installazione (attivo per pip/Flatpak, disattivo per i pacchetti della "
-"distribuzione)"
+"controlla su GitHub se ci sono release più recenti: auto segue il "
+"canale di installazione (attivo ovunque tranne che su un checkout dei "
+"sorgenti)"
 
 #: src/sigillum/cli.py:1183
 msgid ""
@@ -862,10 +867,13 @@ msgid ""
 "add a directory (recursively scanned), glob, or file to the PKCS#11 "
 "autodetect search list. Tried before the built-in paths. Repeatable."
 msgstr ""
+"aggiunge una directory (scansionata ricorsivamente), un glob o un file "
+"all'elenco di ricerca del rilevamento automatico PKCS#11. Provati "
+"prima dei percorsi predefiniti. Ripetibile."
 
 #: src/sigillum/cli.py:1196
 msgid "remove a previously added entry. Repeatable."
-msgstr ""
+msgstr "rimuove una voce aggiunta in precedenza. Ripetibile."
 
 #: src/sigillum/cli.py:1201
 msgid "show the installed version and how it was installed"
@@ -989,11 +997,11 @@ msgstr "algoritmo di cifratura contenuto non supportato: {algo}"
 
 #: src/sigillum/core/detection.py:289
 msgid "CIE (OpenCIE)"
-msgstr ""
+msgstr "CIE (OpenCIE)"
 
 #: src/sigillum/core/detection.py:293
 msgid "CIE (Italian electronic ID card)"
-msgstr ""
+msgstr "CIE (Carta d'Identità Elettronica)"
 
 #: src/sigillum/core/detection.py:295
 msgid "OpenSC (generic smartcard)"
@@ -1037,9 +1045,9 @@ msgid "object {num} {gen} R not found in the PDF"
 msgstr "oggetto {num} {gen} R non trovato nel PDF"
 
 #: src/sigillum/core/pades_lt.py:301
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "object {num} {gen} R has no endobj"
-msgstr "oggetto {num} {gen} R non trovato nel PDF"
+msgstr "l'oggetto {num} {gen} R non ha endobj"
 
 #: src/sigillum/core/pades_lt.py:498
 msgid "catalog without closing >>"
@@ -1135,15 +1143,35 @@ msgstr "TSD senza TimeStampToken"
 msgid "not a TSD file"
 msgstr "non è un file TSD"
 
-#: src/sigillum/core/update.py:96
+#: src/sigillum/core/update.py:100
+msgid "PyPI (pip)"
+msgstr "PyPI (pip)"
+
+#: src/sigillum/core/update.py:101
+msgid "Flatpak"
+msgstr "Flatpak"
+
+#: src/sigillum/core/update.py:102
+msgid "distribution package"
+msgstr "pacchetto della distribuzione"
+
+#: src/sigillum/core/update.py:103
+msgid "source checkout"
+msgstr "checkout dei sorgenti"
+
+#: src/sigillum/core/update.py:104
+msgid "unknown"
+msgstr "sconosciuto"
+
+#: src/sigillum/core/update.py:109
 msgid "Update with: pip install --upgrade sigillum"
 msgstr "Aggiorna con: pip install --upgrade sigillum"
 
-#: src/sigillum/core/update.py:98
+#: src/sigillum/core/update.py:111
 msgid "Update with: flatpak update io.github.piuma.sigillum"
 msgstr "Aggiorna con: flatpak update io.github.piuma.sigillum"
 
-#: src/sigillum/core/update.py:101
+#: src/sigillum/core/update.py:114
 msgid ""
 "Installed from your distribution's packages: the update will arrive through "
 "the package manager."
@@ -1151,11 +1179,11 @@ msgstr ""
 "Installato dai pacchetti della tua distribuzione: l'aggiornamento arriverà "
 "dal gestore di pacchetti."
 
-#: src/sigillum/core/update.py:105
+#: src/sigillum/core/update.py:118
 msgid "Running from a source checkout: git pull."
 msgstr "In esecuzione da un checkout dei sorgenti: git pull."
 
-#: src/sigillum/core/update.py:106
+#: src/sigillum/core/update.py:119
 #, python-brace-format
 msgid "Downloads: {url}"
 msgstr "Download: {url}"
@@ -1197,23 +1225,23 @@ msgid "TSA certificate cannot be chained to a trusted root"
 msgstr "TSA cert non chainabile a una root fidata"
 
 #: src/sigillum/core/verifier.py:321
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "not a CMS file: {ex}"
-msgstr "non è un file TSD"
+msgstr "non è un file CMS: {ex}"
 
 #: src/sigillum/core/verifier.py:323
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "not a CMS SignedData ({kind})"
-msgstr "non è un CMS SignedData"
+msgstr "non è un CMS SignedData ({kind})"
 
 #: src/sigillum/core/verifier.py:331
 msgid "detached signature: no embedded content to extract"
-msgstr ""
+msgstr "firma detached: nessun contenuto incorporato da estrarre"
 
 #: src/sigillum/core/verifier.py:412
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "signer certificate: {state}"
-msgstr "catena certificato firmatario non fidata"
+msgstr "certificato del firmatario: {state}"
 
 #: src/sigillum/core/verifier.py:516 src/sigillum/core/verifier.py:637
 #, python-brace-format
@@ -1221,18 +1249,17 @@ msgid "could not decode the certificate: {ex}"
 msgstr "impossibile decodificare il certificato: {ex}"
 
 #: src/sigillum/core/verifier.py:544
-#, fuzzy
 msgid "no SignerInfo found in the CMS structure"
-msgstr "SignedInfo assente nella firma XML"
+msgstr "nessun SignerInfo trovato nella struttura CMS"
 
 #: src/sigillum/core/verifier.py:581
 msgid "detached signature: the original file is required (original_path)"
 msgstr "firma detached: serve il file originale (original_path)"
 
 #: src/sigillum/core/verifier.py:701
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "XML not readable: {ex}"
-msgstr "firma XML non leggibile: {ex}"
+msgstr "XML non leggibile: {ex}"
 
 #: src/sigillum/core/verifier.py:705
 msgid "XML signature not found (no ds:Signature)"
@@ -1334,7 +1361,7 @@ msgstr "Errore"
 
 #: src/sigillum/gui/app.py:233
 msgid "Info"
-msgstr ""
+msgstr "Informazioni"
 
 #: src/sigillum/gui/app.py:253
 msgid "Signing device"
@@ -1364,15 +1391,17 @@ msgstr "Salva"
 
 #: src/sigillum/gui/app.py:315
 msgid "Unsaved changes"
-msgstr ""
+msgstr "Modifiche non salvate"
 
 #: src/sigillum/gui/app.py:317
 msgid "You have unsaved changes in Settings. Save them before leaving?"
 msgstr ""
+"Ci sono modifiche non salvate nelle Impostazioni. Vuoi salvarle prima "
+"di uscire?"
 
 #: src/sigillum/gui/app.py:322
 msgid "Discard"
-msgstr ""
+msgstr "Scarta"
 
 #: src/sigillum/gui/app.py:323 src/sigillum/gui/app.py:980
 #: src/sigillum/gui/app.py:1223 src/sigillum/gui/app.py:1246
@@ -1625,7 +1654,7 @@ msgstr "Certificato sul token:"
 
 #: src/sigillum/gui/app.py:918
 msgid "Auto-detect: extra search directories"
-msgstr ""
+msgstr "Rilevamento automatico: directory di ricerca aggiuntive"
 
 #: src/sigillum/gui/app.py:929
 msgid ""
@@ -1634,23 +1663,26 @@ msgid ""
 "<tt>.so</tt> file, type it in the <b>PKCS#11 driver</b> field above instead."
 "</small>"
 msgstr ""
+"<small>Aggiungi le directory in cui Sigillum deve cercare "
+"ricorsivamente un modulo PKCS#11 quando il rilevamento automatico non "
+"trova nulla. Se conosci già il file <tt>.so</tt> esatto, scrivilo "
+"invece nel campo <b>Driver PKCS#11</b> qui sopra.</small>"
 
 #: src/sigillum/gui/app.py:940
 msgid "＋ Add directory…"
-msgstr ""
+msgstr "＋ Aggiungi directory…"
 
 #: src/sigillum/gui/app.py:962
-#, fuzzy
 msgid "Remove this directory"
-msgstr "Rimuovi l'immagine"
+msgstr "Rimuovi questa directory"
 
 #: src/sigillum/gui/app.py:975 src/sigillum/gui/app.py:1218
 msgid "Select a directory to scan for PKCS#11 drivers"
-msgstr ""
+msgstr "Scegli una directory in cui cercare driver PKCS#11"
 
 #: src/sigillum/gui/app.py:981
 msgid "Add"
-msgstr ""
+msgstr "Aggiungi"
 
 #: src/sigillum/gui/app.py:1012 src/sigillum/gui/app.py:1642
 msgid "Provide the PKCS#11 driver path."
@@ -1751,14 +1783,18 @@ msgid ""
 "<small>Point Sigillum at a directory — it will be scanned recursively for "
 "<tt>.so</tt> files before the built-in paths.</small>"
 msgstr ""
+"<b>Driver già installato in un percorso non standard?</b>\n"
+"<small>Indica una directory a Sigillum: verrà scansionata "
+"ricorsivamente in cerca di file <tt>.so</tt> prima dei percorsi "
+"predefiniti.</small>"
 
 #: src/sigillum/gui/app.py:1202
 msgid "＋ Add directory and re-scan…"
-msgstr ""
+msgstr "＋ Aggiungi directory e ripeti la scansione…"
 
 #: src/sigillum/gui/app.py:1224
 msgid "Add and re-scan"
-msgstr ""
+msgstr "Aggiungi e ripeti la scansione"
 
 #: src/sigillum/gui/app.py:1242
 msgid "Multiple tokens found"
@@ -1879,9 +1915,8 @@ msgid "Document to sign:"
 msgstr "Documento da firmare:"
 
 #: src/sigillum/gui/app.py:1685
-#, fuzzy
 msgid "Format:"
-msgstr "Formato: —"
+msgstr "Formato:"
 
 #: src/sigillum/gui/app.py:1708 src/sigillum/gui/app.py:2338
 msgid "Output file name:"
@@ -2321,13 +2356,15 @@ msgstr "Usa la TSL AgID importata"
 
 #: src/sigillum/gui/app.py:2857
 msgid "Check revocation online (OCSP/CRL)"
-msgstr ""
+msgstr "Verifica la revoca online (OCSP/CRL)"
 
 #: src/sigillum/gui/app.py:2860
 msgid ""
 "Contact the CA when the signature carries no revocation data. Data embedded "
 "in an LT signature is always checked, offline."
 msgstr ""
+"Contatta la CA quando la firma non porta dati di revoca. I dati "
+"incorporati in una firma LT sono sempre verificati, offline."
 
 #: src/sigillum/gui/app.py:2872 src/sigillum/gui/app.py:3280
 msgid "Verify"
@@ -2335,11 +2372,11 @@ msgstr "Verifica"
 
 #: src/sigillum/gui/app.py:2878
 msgid "Extract content…"
-msgstr ""
+msgstr "Estrai contenuto…"
 
 #: src/sigillum/gui/app.py:2880
 msgid "Extract the original document carried inside the .p7m"
-msgstr ""
+msgstr "Estrae il documento originale contenuto nel .p7m"
 
 #: src/sigillum/gui/app.py:2911
 #, python-brace-format
@@ -2376,17 +2413,17 @@ msgstr "<small><i>Aggiornamento TSL AgID in corso…</i></small>"
 
 #: src/sigillum/gui/app.py:2981
 msgid "Save extracted content"
-msgstr ""
+msgstr "Salva il contenuto estratto"
 
 #: src/sigillum/gui/app.py:3007
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Could not write {path}: {ex}"
-msgstr "impossibile leggere {path}: {ex}"
+msgstr "Impossibile scrivere {path}: {ex}"
 
 #: src/sigillum/gui/app.py:3010
 #, python-brace-format
 msgid "Content extracted to {path}"
-msgstr ""
+msgstr "Contenuto estratto in {path}"
 
 #: src/sigillum/gui/app.py:3027
 #, python-brace-format
@@ -2417,11 +2454,11 @@ msgstr "Nessuna firma trovata."
 
 #: src/sigillum/gui/app.py:3105
 msgid "⚠ Modified after signing"
-msgstr ""
+msgstr "⚠ Modificato dopo la firma"
 
 #: src/sigillum/gui/app.py:3108
 msgid "Validation data appended after signing"
-msgstr ""
+msgstr "Dati di validazione aggiunti dopo la firma"
 
 #: src/sigillum/gui/app.py:3140
 #, python-brace-format
@@ -2452,9 +2489,9 @@ msgid "untrusted"
 msgstr "non fidato"
 
 #: src/sigillum/gui/app.py:3165
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "revocation: <span foreground='{color}'>{state}</span>"
-msgstr "<span foreground='#c33'>Mai importata.</span>"
+msgstr "revoca: <span foreground='{color}'>{state}</span>"
 
 #: src/sigillum/gui/app.py:3175
 #, python-brace-format
