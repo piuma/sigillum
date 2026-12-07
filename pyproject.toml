@@ -61,7 +61,12 @@ Changelog = "https://github.com/piuma/sigillum/releases"
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-    "ruff==0.17.4",  # pinned: see the rule set in [tool.ruff.lint]
+    # Deliberately a floor and not a pin. `%pyproject_buildrequires -x dev`
+    # turns this line into a BuildRequires, so `ruff==X` makes the .rpm
+    # unbuildable on any Fedora shipping a different ruff. The version that
+    # decides whether the tree is clean is pinned in .github/workflows/
+    # tests.yml, which is where reproducibility has to hold.
+    "ruff>=0.4",
     "shtab>=1.6",  # used to regenerate completion/bash + completion/zsh
 ]
 
