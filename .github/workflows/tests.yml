@@ -108,6 +108,19 @@ jobs:
           python -m sigillum --help
           python -m sigillum version
 
+  packages:
+    name: Packages
+    # The same .rpm and .deb that release.yml publishes, built from this
+    # commit. Both channels broke this week in ways the unit tests cannot
+    # see — a dependency cap and three undeclared imports — and before this
+    # job existed a packaging mistake only surfaced with a tag already
+    # pushed. release.yml calls the very same workflow with verify_tag.
+    if: >-
+      github.event_name != 'schedule' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name != github.repository)
+    uses: ./.github/workflows/packages.yml
+
   endpoints:
     name: Third-party endpoints (weekly)
     # Watches the TSA presets and the AgID/EU trust lists we ship URLs for.
