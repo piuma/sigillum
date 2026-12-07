@@ -25,10 +25,11 @@ References: RFC 6960 (OCSP), RFC 5280 §5 (CRLs), ETSI EN 319 102-1 §5.2.5
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from enum import Enum
-from typing import Sequence
+from datetime import UTC, datetime
+from enum import StrEnum
 
 import requests
 from cryptography import x509
@@ -49,7 +50,7 @@ _MAX_CRL_BYTES = 20 * 1024 * 1024
 _COMPROMISE_REASONS = frozenset({"key_compromise", "ca_compromise", "aa_compromise"})
 
 
-class RevocationStatus(str, Enum):
+class RevocationStatus(StrEnum):
     NOT_CHECKED = "not-checked"   # no material embedded and no live check asked
     GOOD = "good"                 # a verified response says the cert is fine
     REVOKED = "revoked"           # a verified response says it is revoked
@@ -173,10 +174,11 @@ def load_ocsp_response(blob: bytes) -> crypto_ocsp.OCSPResponse | None:
     except Exception:  # noqa: BLE001 — try the bare BasicOCSPResponse shape
         pass
     try:
-        from asn1crypto import core, ocsp as asn1_ocsp
+        from asn1crypto import core
+        from asn1crypto import ocsp as asn1_ocsp
 
         basic = asn1_ocsp.BasicOCSPResponse.load(blob)
-        basic["tbs_response_data"]["responses"][0]  # force parsing  # noqa: B018
+        basic["tbs_response_data"]["responses"][0]  # force parsing
         # The payload has to go in as a ParsableOctetString: handed raw bytes,
         # asn1crypto tries to build a BasicOCSPResponse *from* them as a dict.
         wrapped = asn1_ocsp.OCSPResponse({
@@ -260,10 +262,8 @@ def _ocsp_signature_ok(
 ) -> bool:
     """Verify the response signature, by the CA itself or a delegated responder."""
     candidates: list[x509.Certificate] = [issuer]
-    try:
+    with suppress(Exception):  # no embedded responder cert
         candidates.extend(resp.certificates)
-    except Exception:  # noqa: BLE001 — no embedded responder cert
-        pass
 
     for candidate in candidates:
         if candidate is not issuer and not _is_delegated_responder(candidate, issuer):
@@ -342,10 +342,8 @@ def _from_crl(
             status=RevocationStatus.GOOD, source=source, produced_at=last_update,
         )
     reason = ""
-    try:
+    with suppress(x509.ExtensionNotFound):
         reason = entry.extensions.get_extension_for_class(x509.CRLReason).value.reason.name
-    except x509.ExtensionNotFound:
-        pass
     return RevocationInfo(
         status=RevocationStatus.REVOKED, source=source,
         revoked_at=_utc(entry, "revocation_date"), reason=reason,
@@ -405,7 +403,7 @@ def _utc(obj, name: str) -> datetime | None:
     if value is None:
         value = getattr(obj, name, None)
     if isinstance(value, datetime) and value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
+        return value.replace(tzinfo=UTC)
     return value
 
 

@@ -28,12 +28,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from fixtures import make_minimal_pdf
+
 from sigillum.core.credentials import PKCS11Provider
 from sigillum.core.signer import CAdESSigner, PAdESSigner, SignatureLevel, SignOptions
 from sigillum.core.verifier import CAdESVerifier, PAdESVerifier
-
-from fixtures import make_minimal_pdf
-
 
 YKCS11_LIB = "/usr/lib64/libykcs11.so.2"
 # CKA_ID of the PIV slot 9c on YubiKey is always 0x02 (per yubico-piv-tool docs).

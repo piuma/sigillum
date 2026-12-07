@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -27,8 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509 import ocsp as crypto_ocsp
-
 from fixtures import make_test_chain, write_fixture_files
+
 from sigillum.core.credentials import FileProvider
 from sigillum.core.lt import add_lt_attributes
 from sigillum.core.pades_lt import add_dss, read_dss
@@ -63,8 +63,8 @@ def _ocsp(
         issuer=issuer,
         algorithm=hashes.SHA256(),
         cert_status=status,
-        this_update=datetime.now(timezone.utc) - timedelta(minutes=1),
-        next_update=datetime.now(timezone.utc) + timedelta(days=1),
+        this_update=datetime.now(UTC) - timedelta(minutes=1),
+        next_update=datetime.now(UTC) + timedelta(days=1),
         revocation_time=revoked_at,
         revocation_reason=reason,
     )
@@ -221,7 +221,7 @@ def test_revoked_certificate_is_not_valid():
             ocsp_responses=[_ocsp(
                 chain.signer_cert, chain.ca_cert, chain.ca_key,
                 status=crypto_ocsp.OCSPCertStatus.REVOKED,
-                revoked_at=datetime.now(timezone.utc) - timedelta(days=2),
+                revoked_at=datetime.now(UTC) - timedelta(days=2),
                 reason=x509.ReasonFlags.key_compromise,
             )],
         )
@@ -303,7 +303,7 @@ def test_cades_revocation_values_are_read():
             ocsp_responses=[_ocsp(
                 chain.signer_cert, chain.ca_cert, chain.ca_key,
                 status=crypto_ocsp.OCSPCertStatus.REVOKED,
-                revoked_at=datetime.now(timezone.utc) - timedelta(days=1),
+                revoked_at=datetime.now(UTC) - timedelta(days=1),
                 reason=x509.ReasonFlags.key_compromise,
             )],
         )
@@ -323,7 +323,7 @@ def test_cades_revocation_values_are_read():
 # ---------------------------------------------------------------------------
 
 def _revoked_info(*, reason: str, timestamp_trusted: bool, signed_before: bool):
-    revoked_at = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    revoked_at = datetime(2026, 6, 1, tzinfo=UTC)
     stamp = revoked_at - timedelta(days=10 if signed_before else -10)
     return SignerInfo(
         hash_valid=True, signature_valid=True, cert_trusted=True,

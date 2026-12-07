@@ -31,14 +31,13 @@ non-disruptive.
 from __future__ import annotations
 
 import base64
-from typing import Sequence
+from collections.abc import Sequence
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from lxml import etree
 
 from ..i18n import _
-
 
 _DS_NS = "http://www.w3.org/2000/09/xmldsig#"
 _XADES_NS = "http://uri.etsi.org/01903/v1.3.2#"

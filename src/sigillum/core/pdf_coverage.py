@@ -33,8 +33,8 @@ tool can answer honestly without a full PDF object model.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Iterator, Sequence
 
 from cryptography import x509
 

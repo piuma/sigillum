@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import UTC
 from enum import Enum
 from pathlib import Path
 
@@ -68,6 +69,7 @@ def _add_visible_appearance(dct, input_path, credential, options, signing_date_p
     `options.signature_image`.
     """
     import io
+
     from endesive.pdf import PyPDF2
 
     # endesive bundles the legacy PyPDF2 1.26 API (PdfFileReader + getPage/mediaBox).
@@ -138,8 +140,8 @@ def _add_visible_appearance(dct, input_path, credential, options, signing_date_p
         }
     else:
         # Text-only stamp.
-        from datetime import datetime, timezone
-        human_date = datetime.now(timezone.utc).astimezone().strftime(
+        from datetime import datetime
+        human_date = datetime.now(UTC).astimezone().strftime(
             "%Y-%m-%d %H:%M %Z"
         )
         subject = credential.certificate.subject.rfc4514_string()
@@ -220,7 +222,7 @@ def _cades_signed_attrs(cert_der: bytes, signing_time):
     return build
 
 
-def _tsa_credentials(options: "SignOptions") -> dict | None:
+def _tsa_credentials(options: SignOptions) -> dict | None:
     """Build the credentials dict endesive expects (HTTP Basic Auth on TSA).
 
     Returns None when no auth is configured, so endesive sends the request
@@ -249,17 +251,20 @@ class PAdESSigner(Signer):
     """PDF signature (ISO 32000 / ETSI EN 319 142). Level B and T."""
 
     def sign(self, input_path, output_path, credential, options):
-        from datetime import datetime, timezone
+        from datetime import datetime
+
         from endesive.pdf import cms
 
         if options.level not in (SignatureLevel.B, SignatureLevel.T, SignatureLevel.LT):
-            raise NotImplementedError(_("signature level {level} not yet supported").format(level=options.level.value))
+            raise NotImplementedError(
+                _("signature level {level} not yet supported").format(level=options.level.value)
+            )
 
         # The `D:` prefix is part of the PDF date syntax (ISO 32000,
         # D:YYYYMMDDHHmmSSOHH'mm'). endesive writes `signingdate` into /M
         # verbatim in the path we use (pdf/cms.py), unlike its other writer
         # which adds the prefix itself, so we have to supply it.
-        signing_date = datetime.now(timezone.utc).strftime("D:%Y%m%d%H%M%S+00'00'")
+        signing_date = datetime.now(UTC).strftime("D:%Y%m%d%H%M%S+00'00'")
         dct = {
             "sigflags": 3,
             "contact": options.contact or "",
@@ -328,13 +333,16 @@ class CAdESSigner(Signer):
     """
 
     def sign(self, input_path, output_path, credential, options):
-        from datetime import datetime, timezone
+        from datetime import datetime
 
-        from asn1crypto import cms as asn1cms, core
+        from asn1crypto import cms as asn1cms
+        from asn1crypto import core
         from endesive import signer as endesive_signer
 
         if options.level not in (SignatureLevel.B, SignatureLevel.T, SignatureLevel.LT):
-            raise NotImplementedError(_("signature level {level} not yet supported").format(level=options.level.value))
+            raise NotImplementedError(
+                _("signature level {level} not yet supported").format(level=options.level.value)
+            )
 
         datau = input_path.read_bytes()
         if credential.hsm is not None:
@@ -350,7 +358,7 @@ class CAdESSigner(Signer):
             credential.certificate,
             list(credential.chain),
             "sha256",
-            attrs=_cades_signed_attrs(cert_der, datetime.now(timezone.utc)),
+            attrs=_cades_signed_attrs(cert_der, datetime.now(UTC)),
             hsm=credential.hsm,
             timestampurl=options.tsa_url,
             timestampcredentials=_tsa_credentials(options),
@@ -400,7 +408,10 @@ class CAdESSigner(Signer):
 def _hash_by_name(name: str):
     algo = name.lower()
     if algo == "sha1":
-        return hashes.SHA1()
+        # Reachable only if the caller asks for it explicitly. Kept for
+        # interoperability with old material; SHA-1 is not acceptable for
+        # a qualified signature under ETSI TS 119 312.
+        return hashes.SHA1()  # noqa: S303
     if algo == "sha256":
         return hashes.SHA256()
     if algo == "sha384":
@@ -435,11 +446,13 @@ class XAdESSigner(Signer):
     """XAdES-BES enveloped XML signature (ETSI EN 319 132 baseline B)."""
 
     def sign(self, input_path, output_path, credential, options):
-        from lxml import etree
         from endesive.xades import BES
+        from lxml import etree
 
         if options.level not in (SignatureLevel.B, SignatureLevel.T, SignatureLevel.LT):
-            raise NotImplementedError(_("signature level {level} not yet supported").format(level=options.level.value))
+            raise NotImplementedError(
+                _("signature level {level} not yet supported").format(level=options.level.value)
+            )
 
         xml_bytes = input_path.read_bytes()
         cert_der = credential.certificate.public_bytes(serialization.Encoding.DER)

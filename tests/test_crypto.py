@@ -9,6 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from fixtures import write_fixture_files
+
 from sigillum.core.credentials import FileProvider
 from sigillum.core.crypto import (
     SYMMETRIC_NAMES,
@@ -18,9 +20,6 @@ from sigillum.core.crypto import (
     encrypt_asymmetric,
     encrypt_symmetric,
 )
-
-from fixtures import write_fixture_files
-
 
 SAMPLE = b"Contenuto da cifrare.\n" + b"x" * 4096 + b"\nFine.\n"
 
@@ -66,7 +65,7 @@ def test_asymmetric_roundtrip_with_pkcs12():
     """Encrypt to a PKCS#12 cert, decrypt with its private key."""
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        _pdf, p12, chain = write_fixture_files(tmp, password="test")
+        _pdf, p12, _chain = write_fixture_files(tmp, password="test")
         cred = FileProvider(p12).unlock(str(p12), "test")
 
         blob = encrypt_asymmetric(SAMPLE, cred.certificate)

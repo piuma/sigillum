@@ -14,11 +14,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from fixtures import write_fixture_files
+
 from sigillum.core.credentials import FileProvider
 from sigillum.core.signer import PAdESSigner, SignatureLevel, SignOptions
 from sigillum.core.verifier import PAdESVerifier
-
-from fixtures import write_fixture_files
 
 
 def _sign(tmp: Path):

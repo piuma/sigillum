@@ -12,38 +12,40 @@ layer isn't worth the complexity yet.
 """
 from __future__ import annotations
 
+from contextlib import suppress
 from pathlib import Path
 
-import cairo  # noqa: E402  (PyGObject re-exports it for Cairo drawing)
+import cairo
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Pango", "1.0")
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
-from sigillum.i18n import _
 from sigillum.core.credentials import FileProvider, PKCS11Provider
 from sigillum.core.crypto import (
     SYMMETRIC_NAMES,
     decrypt_asymmetric,
     decrypt_symmetric,
-    detect_format as detect_encryption_format,
     encrypt_asymmetric,
     encrypt_symmetric,
+)
+from sigillum.core.crypto import (
+    detect_format as detect_encryption_format,
 )
 from sigillum.core.settings import Settings, load_settings, save_settings
 from sigillum.core.signer import (
     CAdESSigner,
     PAdESSigner,
-    XAdESSigner,
     SignatureLevel,
     SignaturePosition,
     Signer,
     SignOptions,
+    XAdESSigner,
 )
-
+from sigillum.i18n import _
 
 # Visible signature corner combobox: (label, enum).
 # `_()` is applied lazily where the labels are rendered, so the source strings
@@ -62,7 +64,6 @@ from sigillum.core.detection import (
 )
 from sigillum.core.timestamp import (
     TSAConfig,
-    extract_tsd_content,
     make_tsd,
     make_tsr,
     verify_tsd,
@@ -74,7 +75,6 @@ from sigillum.core.tsl import (
     tsa_pem_path,
 )
 from sigillum.core.verifier import CAdESVerifier, PAdESVerifier, Verifier, XAdESVerifier
-
 
 # After this many days the imported TSL is shown as stale.
 TSL_STALE_AFTER_DAYS = 30
@@ -116,7 +116,9 @@ DEFAULT_PKCS11_LIBS = [
 # about external services, not interface, and a test that watches them for
 # rot must be able to import them without GTK. Italian QTSAs require a
 # contract — signing against them fails without credentials.
-from sigillum.core.timestamp import TSA_PRESETS  # noqa: E402
+from datetime import UTC
+
+from sigillum.core.timestamp import TSA_PRESETS
 
 
 def _default_pkcs11_lib() -> str:
@@ -619,7 +621,7 @@ class SettingsView(Gtk.Box):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
         title = Gtk.Label(xalign=0)
-        title.set_markup(f"<span size='xx-large' weight='bold'>Sigillum</span>")
+        title.set_markup("<span size='xx-large' weight='bold'>Sigillum</span>")
         page.pack_start(title, False, False, 0)
 
         version = Gtk.Label(xalign=0)
@@ -744,11 +746,10 @@ class SettingsView(Gtk.Box):
         """Pull just the CN= attribute from an RFC 4514 subject string."""
         if not rfc4514_subject:
             return ""
-        import re
         # CN values can contain commas if escaped (`\,`); for Italian certs
         # they don't, so a simple split is fine.
-        for part in rfc4514_subject.split(","):
-            part = part.strip()
+        for raw_part in rfc4514_subject.split(","):
+            part = raw_part.strip()
             if part.upper().startswith("CN="):
                 return part[3:].strip()
         return ""
@@ -766,7 +767,7 @@ class SettingsView(Gtk.Box):
         self._sig_preview.queue_draw()
 
     def _on_draw_sig_preview(self, area: Gtk.DrawingArea, cr) -> bool:
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         w = area.get_allocated_width()
         h = area.get_allocated_height()
@@ -801,7 +802,7 @@ class SettingsView(Gtk.Box):
         # Sample text. Use the CN of the configured cert if we have it cached
         # in settings (no network/PIN required), otherwise a placeholder.
         cn = self._extract_cn(load_settings().pkcs11_cert_subject) or _("Name Surname")
-        date = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+        date = datetime.now(UTC).astimezone().strftime("%Y-%m-%d %H:%M %Z")
         lines = [
             (_("Digitally signed by:"), False),
             (cn, True),
@@ -1168,7 +1169,9 @@ class SettingsView(Gtk.Box):
 
             # Vendor download links (proprietary).
             for label, url in sug.vendor_links:
-                link = Gtk.LinkButton.new_with_label(url, _("Download from {label}").format(label=label))
+                link = Gtk.LinkButton.new_with_label(
+                    url, _("Download from {label}").format(label=label)
+                )
                 link.set_halign(Gtk.Align.START)
                 box.pack_start(link, False, False, 0)
 
@@ -1264,7 +1267,7 @@ class SettingsView(Gtk.Box):
         try:
             if dlg.run() != Gtk.ResponseType.OK:
                 return None
-            for r, tok in zip(radios, tokens):
+            for r, tok in zip(radios, tokens, strict=True):
                 if r.get_active():
                     return tok
             return tokens[0]
@@ -1440,7 +1443,9 @@ class SettingsView(Gtk.Box):
 
     def _on_active_country_toggled(self, chk: Gtk.CheckButton, cc: str):
         s = load_settings()
-        active = list(s.tsl_active_countries) if s.tsl_active_countries else list(s.active_countries())
+        active = (
+            list(s.tsl_active_countries) if s.tsl_active_countries else list(s.active_countries())
+        )
         if chk.get_active():
             if cc not in active:
                 active.append(cc)
@@ -1492,8 +1497,10 @@ class SettingsView(Gtk.Box):
 
         box = dialog.get_content_area()
         box.set_spacing(8)
-        box.set_margin_start(12); box.set_margin_end(12)
-        box.set_margin_top(8); box.set_margin_bottom(8)
+        box.set_margin_start(12)
+        box.set_margin_end(12)
+        box.set_margin_top(8)
+        box.set_margin_bottom(8)
         box.add(Gtk.Label(
             label=_("Pick a country to download its national TSL via the EU LOTL."),
             xalign=0, wrap=True,
@@ -2010,7 +2017,7 @@ class SignView(Gtk.Box):
         try:
             result = pick_signature_box(
                 self._parent, doc,
-                initial_page=initial_page if initial_page >= 0 else 0,
+                initial_page=max(initial_page, 0),
                 initial_box=self._custom_box,
             )
         except Exception as ex:  # noqa: BLE001
@@ -2099,7 +2106,7 @@ class SignView(Gtk.Box):
             return
         # The visible flag is only meaningful for PAdES; the CAdES signer ignores it.
         visible = self._visible_checkbox.get_active() and fmt == "PAdES"
-        
+
         # Position preset comes from the SignView combo; the custom box (if
         # any) overrides both the preset and the page selector.
         pos_idx = max(0, self._sig_position.get_active())
@@ -2629,11 +2636,11 @@ class CryptView(Gtk.Box):
                 import PyKCS11
                 from cryptography import x509 as _x
                 provider = PKCS11Provider(s.pkcs11_library)
-                lib = provider._lib()  # noqa: SLF001
-                slot = provider._resolve_slot()  # noqa: SLF001
+                lib = provider._lib()
+                slot = provider._resolve_slot()
                 session = lib.openSession(slot, PyKCS11.CKF_SERIAL_SESSION)
                 try:
-                    key_id_bytes, target_serial = PKCS11Provider._parse_id(  # noqa: SLF001
+                    key_id_bytes, target_serial = PKCS11Provider._parse_id(
                         s.pkcs11_cert_id,
                     )
                     objs = session.findObjects([
@@ -2912,7 +2919,8 @@ class VerifyView(Gtk.Box):
         active_cc = ", ".join(s.active_countries())
         if days is None:
             self._tsl_status.set_markup(
-                _("<small>Trust store: {cc} TSL (import date unknown).</small>").format(cc=active_cc)
+                _("<small>Trust store: {cc} TSL (import date unknown).</small>")
+                .format(cc=active_cc)
             )
         elif days <= TSL_STALE_AFTER_DAYS:
             self._tsl_status.set_markup(
@@ -3127,7 +3135,10 @@ class VerifyView(Gtk.Box):
         # Standalone timestamp results have no signer subject — show them as
         # _("Timestamp") instead of "Firma N" so the user isn't confused
         # by an empty signer name.
-        kind = _("Timestamp") if not info.subject and info.timestamp else _("Signature {n}").format(n=index)
+        kind = (
+            _("Timestamp") if not info.subject and info.timestamp
+            else _("Signature {n}").format(n=index)
+        )
         box.pack_start(
             _wrap_label(markup=f"<b><span foreground='{color}'>{symbol} {kind}</span></b>"),
             False, False, 0,
@@ -3150,9 +3161,13 @@ class VerifyView(Gtk.Box):
         revocation = getattr(info, "revocation", None)
         if revocation is not None and revocation.status.value != "not-checked":
             revoked = revocation.status.value == "revoked"
-            rev_color = "#c33" if revoked else ("#2a7" if revocation.status.value == "good" else "#a70")
+            rev_color = "#c33" if revoked else (
+                "#2a7" if revocation.status.value == "good" else "#a70"
+            )
             box.pack_start(
-                _wrap_label(markup=_("revocation: <span foreground='{color}'>{state}</span>").format(
+                _wrap_label(markup=_(
+                    "revocation: <span foreground='{color}'>{state}</span>"
+                ).format(
                     color=rev_color,
                     state=GLib.markup_escape_text(revocation.describe()),
                 )),
@@ -3336,11 +3351,14 @@ class SigillumWindow(Gtk.ApplicationWindow):
             self._prev_tab = name
             return
         # Leaving Settings with unsaved changes → ask Save / Discard / Cancel.
-        if self._prev_tab == "settings" and name != "settings":
-            if not self._settings_view.confirm_leave():
-                self._reverting_tab = True
-                self._stack.set_visible_child_name("settings")
-                return
+        if (
+            self._prev_tab == "settings"
+            and name != "settings"
+            and not self._settings_view.confirm_leave()
+        ):
+            self._reverting_tab = True
+            self._stack.set_visible_child_name("settings")
+            return
         self._prev_tab = name
         if name == "sign":
             self._sign_view.refresh_from_settings()
@@ -3420,10 +3438,9 @@ class SigillumWindow(Gtk.ApplicationWindow):
         if response == Gtk.ResponseType.OK:
             from sigillum.core.update import RELEASES_PAGE
 
-            try:
+            # No browser is not an error worth a dialog.
+            with suppress(Exception):
                 Gtk.show_uri_on_window(self, RELEASES_PAGE, Gdk.CURRENT_TIME)
-            except Exception:  # noqa: BLE001 — no browser is not an error worth a dialog
-                pass
         self._update_bar.hide()
 
     # ----- TSL refresh coordinator -----
@@ -3467,9 +3484,9 @@ class SigillumWindow(Gtk.ApplicationWindow):
                 if (
                     result.country not in current.tsl_active_countries
                     and result.country == current.effective_country()
+                    and not current.tsl_active_countries
                 ):
-                    if not current.tsl_active_countries:
-                        current.tsl_active_countries = [result.country]
+                    current.tsl_active_countries = [result.country]
                 save_settings(current)
                 if result.signer_trusted:
                     sig_note = _("✓ signature verified (LOTL-anchored)")

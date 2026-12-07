@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography import x509
@@ -57,7 +57,7 @@ def make_test_chain() -> TestChain:
     validator (SKI, AKI, KeyUsage, ExtendedKeyUsage), so it can be successfully
     verified when the CA is added to the trust store.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # --- CA ---
     ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

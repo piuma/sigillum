@@ -10,21 +10,20 @@ from __future__ import annotations
 
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509 import ocsp as crypto_ocsp
+from fixtures import write_fixture_files
 from lxml import etree
 
-from fixtures import write_fixture_files
 from sigillum.core.credentials import FileProvider
 from sigillum.core.signer import SignatureLevel, SignOptions, XAdESSigner
 from sigillum.core.verifier import XAdESVerifier
 from sigillum.core.xades_lt import add_lt_properties
-
 
 _DS = "http://www.w3.org/2000/09/xmldsig#"
 _XADES = "http://uri.etsi.org/01903/v1.3.2#"
@@ -37,8 +36,8 @@ def _build_ocsp_response(target, issuer, issuer_key) -> bytes:
         issuer=issuer,
         algorithm=hashes.SHA256(),
         cert_status=crypto_ocsp.OCSPCertStatus.GOOD,
-        this_update=datetime.now(timezone.utc) - timedelta(minutes=1),
-        next_update=datetime.now(timezone.utc) + timedelta(days=1),
+        this_update=datetime.now(UTC) - timedelta(minutes=1),
+        next_update=datetime.now(UTC) + timedelta(days=1),
         revocation_time=None,
         revocation_reason=None,
     )

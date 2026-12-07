@@ -3,22 +3,23 @@
 """Verifier abstractions for signed artifacts."""
 from __future__ import annotations
 
-import contextlib
 import base64
+import contextlib
 import copy
 import hashlib
 import os
 import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Sequence
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 
 from ..i18n import _
+
 # Imported at module level, not lazily: importing `lt` is what registers the
 # certValues / revocationValues attribute OIDs with asn1crypto, and that must
 # happen before any CMS is parsed (see the note in lt.py).
@@ -261,7 +262,7 @@ def _as_utc(value: datetime) -> datetime:
     asn1crypto hands back timezone-aware `gen_time`, cryptography's older
     revocation accessors hand back naive UTC.
     """
-    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
 
 
 @dataclass
@@ -317,7 +318,7 @@ def extract_p7m_content(p7m_path: Path, recursive: bool = True) -> bytes:
     data = p7m_path.read_bytes()
     try:
         ci = asn1cms.ContentInfo.load(data)
-    except Exception as ex:  # noqa: BLE001
+    except Exception as ex:
         raise ValueError(_("not a CMS file: {ex}").format(ex=ex)) from ex
     if ci["content_type"].native != "signed_data":
         raise ValueError(_("not a CMS SignedData ({kind})").format(
@@ -617,7 +618,8 @@ class CAdESVerifier(Verifier):
         it on multi-signer envelopes we rebuild a per-signer ContentInfo with
         just this SignerInfo and let endesive verify that.
         """
-        from asn1crypto import cms as asn1cms, core
+        from asn1crypto import cms as asn1cms
+        from asn1crypto import core
         from endesive import verifier as endesive_verifier
 
         info = SignerInfo()
@@ -722,9 +724,9 @@ class XAdESVerifier(Verifier):
         return VerifyResult(signers=signers)
 
     def _verify_signature_element(self, signature, digest_doc: str) -> SignerInfo:
-        from cryptography.x509 import load_der_x509_certificate
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+        from cryptography.x509 import load_der_x509_certificate
         from lxml import etree
 
         info = SignerInfo()
@@ -802,7 +804,10 @@ class XAdESVerifier(Verifier):
 
             hash_algo = hashes.SHA256()
             if method.endswith("rsa-sha1"):
-                hash_algo = hashes.SHA1()
+                # Verifying what someone else signed, not choosing an
+                # algorithm: refusing here would report a valid old
+                # signature as broken.
+                hash_algo = hashes.SHA1()  # noqa: S303
             elif method.endswith("rsa-sha384"):
                 hash_algo = hashes.SHA384()
             elif method.endswith("rsa-sha512"):

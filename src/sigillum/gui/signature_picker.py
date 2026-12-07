@@ -15,17 +15,15 @@ installed, which is the case on any Fedora/GNOME desktop.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("Poppler", "0.18")
-from gi.repository import Gdk, Gtk, Poppler  # noqa: E402
+from gi.repository import Gdk, Gtk, Poppler
 
 from ..i18n import _
-
 
 # Bounding box of the rendered preview area inside the dialog. Sized so an
 # A4 portrait page lands at ~75% of its natural size — small enough to fit
@@ -43,8 +41,8 @@ def pick_signature_box(
     parent: Gtk.Window,
     pdf_path: str | Path,
     initial_page: int = 0,
-    initial_box: Optional[Box] = None,
-) -> Optional[tuple[int, Box]]:
+    initial_box: Box | None = None,
+) -> tuple[int, Box] | None:
     """Run the picker; return (page_index, box_in_pdf_points) or None on cancel.
 
     `box_in_pdf_points` is `(x1, y1, x2, y2)` with `x1<x2, y1<y2` and PDF
@@ -66,7 +64,7 @@ class _SignaturePickerDialog(Gtk.Dialog):
         parent: Gtk.Window,
         pdf_path: Path,
         initial_page: int,
-        initial_box: Optional[Box],
+        initial_box: Box | None,
     ):
         super().__init__(
             title=_("Draw the signature position"),
@@ -87,8 +85,8 @@ class _SignaturePickerDialog(Gtk.Dialog):
         self._page_w_pt = 0.0
         self._page_h_pt = 0.0
         self._scale = 1.0
-        self.selected_rect_px: Optional[Box] = None
-        self._drag_start: Optional[tuple[float, float]] = None
+        self.selected_rect_px: Box | None = None
+        self._drag_start: tuple[float, float] | None = None
 
         content = self.get_content_area()
         content.set_spacing(8)

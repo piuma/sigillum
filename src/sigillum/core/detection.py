@@ -15,13 +15,12 @@ because most vendor drivers expose certs as public objects.
 from __future__ import annotations
 
 import glob
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 from ..i18n import _
 from .credentials import CertificateInfo, PKCS11Provider
-
 
 # Drivers we look for under fixed system paths. Order matters: vendor-specific
 # drivers (Bit4id, ykcs11) tend to expose certs as public objects while OpenSC

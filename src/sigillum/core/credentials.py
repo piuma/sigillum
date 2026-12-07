@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import threading
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import ClassVar
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import (
@@ -57,8 +59,13 @@ class CredentialProvider(ABC):
         """Return a usable signing credential. `secret` is PIN or password."""
         ...
 
-    def close(self) -> None:
-        """Release resources (PKCS#11 session, etc.). Default no-op."""
+    def close(self) -> None:  # noqa: B027 — optional by design
+        """Release resources (PKCS#11 session, etc.).
+
+        Deliberately not abstract: a provider backed by a file has nothing
+        to release, and forcing every implementation to write an empty
+        override buys nothing.
+        """
 
 
 class _PKCS11HSM:
@@ -71,7 +78,7 @@ class _PKCS11HSM:
     is "always" (re-auth on every sign).
     """
 
-    _MECH_BY_HASH = {
+    _MECH_BY_HASH: ClassVar[dict[str, str]] = {
         "sha1": "CKM_SHA1_RSA_PKCS",
         "sha256": "CKM_SHA256_RSA_PKCS",
         "sha384": "CKM_SHA384_RSA_PKCS",
@@ -87,7 +94,7 @@ class _PKCS11HSM:
     def certificate(self):
         return self._keyid, self._cert_der
 
-    def sign(self, keyid, data, hashalgo):  # noqa: ARG002 — keyid unused (single key per HSM)
+    def sign(self, keyid, data, hashalgo):
         import PyKCS11
 
         mech_name = self._MECH_BY_HASH.get(hashalgo)
@@ -284,10 +291,8 @@ class PKCS11Provider(CredentialProvider):
 
     def close(self) -> None:
         if self._session is not None:
-            try:
+            with suppress(Exception):  # best-effort cleanup
                 self._session.logout()
-            except Exception:  # noqa: BLE001 — best-effort cleanup
-                pass
             self._session.closeSession()
             self._session = None
 
@@ -300,7 +305,7 @@ class FileProvider(CredentialProvider):
     returns one placeholder entry; full metadata is available after `unlock`.
     """
 
-    SUPPORTED_SUFFIXES = {".p12", ".pfx", ".pem", ".crt"}
+    SUPPORTED_SUFFIXES: ClassVar[set[str]] = {".p12", ".pfx", ".pem", ".crt"}
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -339,11 +344,11 @@ class FileProvider(CredentialProvider):
         cert = x509.load_pem_x509_certificate(data)
         try:
             key = load_pem_private_key(data, password=password)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as exc:
             key_path = self.path.with_suffix(".key")
             if not key_path.exists():
                 raise ValueError(
                     _("private key not found in the PEM nor in {name}").format(name=key_path.name)
-                )
+                ) from exc
             key = load_pem_private_key(key_path.read_bytes(), password=password)
         return SigningCredential(certificate=cert, chain=[], private_key=key)

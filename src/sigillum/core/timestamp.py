@@ -24,9 +24,10 @@ import hashlib
 import os
 import time
 from base64 import b64encode
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, Sequence
+from typing import ClassVar
 
 import requests
 from asn1crypto import algos, cms, core, tsp
@@ -34,7 +35,6 @@ from cryptography import x509
 
 from ..i18n import _
 from .verifier import SignerInfo, VerifyResult, _verify_timestamp
-
 
 # id-ct-timestampedData = 1.2.840.113549.1.9.16.1.31 (ETSI TS 119 422 / RFC 5544).
 # asn1crypto's tsp module already defines TimeStampedData, MetaData, Evidence,
@@ -166,7 +166,7 @@ def request_timestamp_token(
         # rather than failing later on an empty token. RuntimeError and not
         # TypeError (which the linter suggests): the server sent a bad
         # answer, nobody passed us an argument of the wrong type.
-        raise RuntimeError(  # noqa: TRY004
+        raise RuntimeError(
             _("TSA answered {status!r} but attached no timestamp token").format(status=status)
         )
     return token.dump()
