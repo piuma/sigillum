@@ -18,9 +18,10 @@ from __future__ import annotations
 import base64
 import copy
 import os
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -28,7 +29,6 @@ from cryptography import x509
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding
-
 
 AGID_TSL_URL = "https://eidas.agid.gov.it/TL/TSL-IT.xml"
 EU_LOTL_URL  = "https://ec.europa.eu/tools/lotl/eu-lotl.xml"
@@ -52,7 +52,9 @@ _DIGEST_ALGS: dict[str, hashes.HashAlgorithm] = {
     "http://www.w3.org/2001/04/xmlenc#sha256":          hashes.SHA256(),
     "http://www.w3.org/2001/04/xmlenc#sha512":          hashes.SHA512(),
     "http://www.w3.org/2001/04/xmldsig-more#sha384":    hashes.SHA384(),
-    "http://www.w3.org/2000/09/xmldsig#sha1":           hashes.SHA1(),   # legacy
+    # Legacy, for reading TSLs that are still signed this way — never for
+    # producing anything.
+    "http://www.w3.org/2000/09/xmldsig#sha1":           hashes.SHA1(),  # noqa: S303
 }
 
 _ENVELOPED_SIG_URI = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
@@ -89,8 +91,8 @@ def _digest_bytes(data: bytes, alg_uri: str) -> bytes:
     h_alg = _DIGEST_ALGS.get(alg_uri)
     if h_alg is None:
         raise TSLSignatureError(f"Unsupported digest algorithm: {alg_uri}")
-    from cryptography.hazmat.primitives.hashes import Hash
     from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives.hashes import Hash
     d = Hash(h_alg, default_backend())
     d.update(data)
     return d.finalize()
@@ -113,8 +115,10 @@ def verify_tsl_signature(
     """
     try:
         from lxml import etree as _et
-    except ImportError:  # pragma: no cover
-        raise RuntimeError("lxml is required for TSL signature verification: pip install lxml")
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError(
+            "lxml is required for TSL signature verification: pip install lxml"
+        ) from exc
 
     try:
         root = _et.fromstring(xml_bytes)
@@ -278,7 +282,11 @@ def parse_lotl(lotl_bytes: bytes) -> list[TSLPointer]:
     self-reference is included. Callers that want only usable national XML
     TSLs should use :func:`usable_national_tsls`.
     """
-    root = ET.fromstring(lotl_bytes)
+    # CPython's ElementTree never fetches external entities and raises
+    # on undefined ones, so the XXE path bandit warns about is closed;
+    # what is left is a size/nesting bomb, and this input comes from
+    # the EU LOTL and the national trust lists over HTTPS.
+    root = ET.fromstring(lotl_bytes)  # noqa: S314
     pointers: list[TSLPointer] = []
 
     for p in root.iter(f"{{{_NS}}}OtherTSLPointer"):
@@ -347,7 +355,16 @@ def fetch_it_tsl_signers_from_lotl(lotl_bytes: bytes) -> list[x509.Certificate]:
 
 def fetch_tsl(url: str = AGID_TSL_URL, timeout: float = 30.0) -> bytes:
     """Download a TSL or LOTL document. Caller handles network errors."""
-    with urllib.request.urlopen(url, timeout=timeout) as response:
+    # The URL is not always ours: `usable_national_tsls()` reads it from a
+    # TSLLocation inside the LOTL, so it comes out of a downloaded
+    # document. urlopen would follow file:// or ftp:// from there and read
+    # the local filesystem straight into the trust store.
+    scheme = urllib.parse.urlparse(url).scheme
+    if scheme not in ("http", "https"):
+        raise ValueError(
+            f"refusing to fetch a trust list over {scheme!r}: {url!r}"
+        )
+    with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310
         return response.read()
 
 
@@ -358,7 +375,11 @@ def parse_tsl(xml_bytes: bytes) -> tuple[list[x509.Certificate], list[x509.Certi
     so that operators serving multiple service types don't get duplicated.
     Historical service instances (`ServiceHistoryInstance`) are skipped.
     """
-    root = ET.fromstring(xml_bytes)
+    # CPython's ElementTree never fetches external entities and raises
+    # on undefined ones, so the XXE path bandit warns about is closed;
+    # what is left is a size/nesting bomb, and this input comes from
+    # the EU LOTL and the national trust lists over HTTPS.
+    root = ET.fromstring(xml_bytes)  # noqa: S314
     signing: dict[bytes, x509.Certificate] = {}
     tsa: dict[bytes, x509.Certificate] = {}
 
@@ -477,7 +498,7 @@ def import_country_tsl(
     return TSLImportResult(
         signing_count=len(signing),
         tsa_count=len(tsa),
-        when=datetime.now(timezone.utc),
+        when=datetime.now(UTC),
         signing_path=sp,
         tsa_path=tp,
         country=country.upper(),
@@ -511,8 +532,8 @@ def import_age_days(iso_timestamp: str) -> int | None:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return (datetime.now(timezone.utc) - dt).days
+        dt = dt.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - dt).days
 
 
 def load_pem_bundle(path: Path) -> list[x509.Certificate]:
