@@ -48,7 +48,7 @@ _shtab_sigillum_config_set_options=(
   "--tsa-password[TSA password]:tsa_password:"
   "--image[logo for the visible signature]:image:"
   "--position[corner preset for the visible signature]:position:(bottom-right bottom-left top-right top-left)"
-  "--update-check[check GitHub for newer releases\: auto follows the install channel (on for pip\/Flatpak, off for distro packages)]:update_check:(auto on off)"
+  "--update-check[check GitHub for newer releases\: auto follows the install channel (on everywhere except a source checkout)]:update_check:(auto on off)"
   "--country[primary eIDAS country (e.g. IT, DE). Empty string clears it (fall back to \$LANG).]:country:"
   "--active-countries[comma-separated list of country codes to include in the verification trust store. Empty string falls back to the primary country.]:active_countries:"
   "*--add-driver[add a directory (recursively scanned), glob, or file to the PKCS\#11 autodetect search list. Tried before the built-in paths. Repeatable.]:add_driver:"

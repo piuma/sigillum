@@ -119,9 +119,9 @@ def test_preference_overrides_the_channel_default(monkeypatch):
 @pytest.mark.parametrize("channel,expected", [
     ("pip", True),
     ("flatpak", True),
-    ("system", False),   # the package manager already tracks updates
+    ("system", True),    # told about it; not told to install it by hand
+    ("unknown", True),
     ("source", False),   # routinely ahead of the latest release
-    ("unknown", False),
 ])
 def test_auto_follows_the_install_channel(monkeypatch, channel, expected):
     monkeypatch.setattr(upd, "installed_channel", lambda: channel)
@@ -426,3 +426,14 @@ def test_flatpak_wins_over_everything(monkeypatch, tmp_path):
 def test_upgrade_hint_matches_the_channel(channel, needle):
     info = upd.UpdateInfo(current="0.2.3", channel=channel, latest="0.2.4")
     assert needle in info.upgrade_hint()
+
+
+@pytest.mark.parametrize("channel", ["pip", "flatpak", "system", "source"])
+def test_channel_label_is_words_not_the_bare_key(channel):
+    """The CLI prints this; `channel` stays the machine-readable value."""
+    info = upd.UpdateInfo(current="0.2.3", channel=channel)
+    assert info.channel_label() != channel
+
+
+def test_channel_label_has_an_answer_for_an_unknown_channel():
+    assert upd.UpdateInfo(current="0.2.3", channel="unknown").channel_label()

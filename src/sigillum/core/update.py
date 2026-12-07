@@ -13,8 +13,10 @@ would send people to a release page that has nothing on it yet.
 **It knows how Sigillum was installed.** Telling someone who installed the
 Fedora package to go and fetch a newer one by hand is bad advice: it pushes
 them outside the package manager that is supposed to keep a signing tool
-patched. On distro packages the check is therefore off unless asked for, and
-where it does run the suggested command matches the channel.
+patched. So the advice is channel-specific — on a distro package the message
+says the update will arrive through the package manager, which informs
+without misdirecting. Only a source checkout stays quiet by default, because
+its version is normally ahead of the latest release.
 
 **It sends nothing about the user.** No identifier, and no version in the
 User-Agent — GitHub only requires that the header exist. The request reveals
@@ -50,10 +52,12 @@ RELEASES_PAGE = "https://github.com/piuma/sigillum/releases/latest"
 #: the check gone without patching the source. Any value but "" or "0" is on.
 ENV_DISABLE = "SIGILLUM_NO_UPDATE_CHECK"
 
-#: Channels that check by default. Distro packages are excluded because the
-#: package manager already tracks updates; a source checkout because its
-#: version is routinely *ahead* of the latest release.
-AUTO_CHANNELS: frozenset[str] = frozenset({"pip", "flatpak"})
+#: Channels that do *not* check by default. Only a source checkout, whose
+#: version is routinely *ahead* of the latest release, so a check there
+#: would either say nothing or say something wrong. Everywhere else the
+#: answer is worth having — a distro package included, where it reports the
+#: new release without suggesting anyone install it by hand.
+NO_AUTO_CHANNELS: frozenset[str] = frozenset({"source"})
 
 #: Never ask GitHub more than once per interval, however often Sigillum is
 #: started. Unauthenticated API calls are capped at 60/hour per IP address,
@@ -89,6 +93,15 @@ class UpdateInfo:
         False, so the user is never nagged on a guess.
         """
         return bool(self.latest) and is_newer(self.latest, self.current)
+
+    def channel_label(self) -> str:
+        """The install channel in words. `channel` itself stays machine-readable."""
+        return {
+            "pip": _("PyPI (pip)"),
+            "flatpak": _("Flatpak"),
+            "system": _("distribution package"),
+            "source": _("source checkout"),
+        }.get(self.channel, _("unknown"))
 
     def upgrade_hint(self) -> str:
         """How this installation should be updated, in one line."""
@@ -194,7 +207,7 @@ def checks_enabled(settings=None) -> bool:
         return True
     if preference == "off":
         return False
-    return installed_channel() in AUTO_CHANNELS
+    return installed_channel() not in NO_AUTO_CHANNELS
 
 
 def cache_path() -> Path:

@@ -90,9 +90,9 @@ class Settings:
     signature_image: str = ""
     # Whether to ask GitHub, at most once a day, whether a newer release
     # exists. "auto" defers to the install channel (see core/update.py):
-    # on for pip and Flatpak, off for distro packages, whose package manager
-    # already tracks updates, and for source checkouts. "on"/"off" are the
-    # user overriding that. $SIGILLUM_NO_UPDATE_CHECK wins over all three.
+    # on everywhere except a source checkout, whose version is normally
+    # ahead of the latest release. "on"/"off" are the user overriding that.
+    # $SIGILLUM_NO_UPDATE_CHECK wins over all three.
     update_check: UpdateCheck = "auto"
     # User-supplied search paths consulted *before* the built-in
     # SYSTEM_DRIVER_PATHS / USER_DRIVER_GLOBS during autodetect. Each entry

@@ -276,15 +276,16 @@ carries no identifier: not a machine id, not a usage counter, not even the
 running version in the `User-Agent`. Failure is silent by design: offline, a
 blocked proxy or a rate limit all mean "say nothing".
 
-What it does by default depends on how Sigillum was installed, because the
-right advice differs:
+The check runs everywhere except a source checkout, whose version is
+normally *ahead* of the latest release. What changes per channel is the
+advice, because the right way to update differs:
 
-| Installed from | Checks by default | Because |
+| Installed from | Checks by default | What it tells you |
 |---|---|---|
-| PyPI (`pip`) | yes | nothing else tracks updates for you |
-| Flatpak | yes | suggests `flatpak update`, which is the right command there |
-| `.rpm` / `.deb` | no | the package manager already does this; being told to install by hand is bad advice for a signing tool |
-| source checkout | no | its version is routinely *ahead* of the latest release |
+| PyPI (`pip`) | yes | `pip install --upgrade sigillum` |
+| Flatpak | yes | `flatpak update io.github.piuma.sigillum` |
+| `.rpm` / `.deb` | yes | that the update will arrive through the package manager — never to install it by hand, which for a signing tool would be bad advice |
+| source checkout | no | nothing: `git pull` is up to you |
 
 ```bash
 sigillum version                  # installed version + channel, no network

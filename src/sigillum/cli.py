@@ -959,7 +959,7 @@ def _cmd_version(args) -> int:
         return 0
 
     print(f"sigillum {info.current}")
-    print(_("Installed from:  {channel}").format(channel=info.channel))
+    print(_("Installed from:  {channel}").format(channel=info.channel_label()))
     if info.disabled:
         # Three different reasons, and "it's off" alone would send people
         # looking in the wrong place for the switch.
@@ -1177,8 +1177,8 @@ def build_parser() -> argparse.ArgumentParser:
     cfg_set.add_argument("--update-check", dest="update_check",
                          choices=["auto", "on", "off"],
                          help=_("check GitHub for newer releases: auto follows "
-                                "the install channel (on for pip/Flatpak, off "
-                                "for distro packages)"))
+                                "the install channel (on everywhere except a "
+                                "source checkout)"))
     cfg_set.add_argument("--country", metavar="CC",
                          help=_("primary eIDAS country (e.g. IT, DE). "
                                 "Empty string clears it (fall back to $LANG)."))
