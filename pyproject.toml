@@ -28,7 +28,12 @@ classifiers = [
 ]
 
 dependencies = [
-    "endesive>=2.17.0",
+    # Capped below 3: endesive 3.0 dropped `timestampurl` from `cms.sign()`,
+    # so every PAdES signature raises TypeError on import of the new API.
+    # Without this cap `pip install sigillum` resolves to 3.x and signing is
+    # broken on the PyPI channel (the .rpm/.deb/Flatpak builds pin 2.19.3 and
+    # were never affected). Lift it when core/signer.py speaks the 3.x API.
+    "endesive>=2.17.0,<3",
     "PyKCS11>=1.5.15",
     "cryptography>=42.0",
     "asn1crypto>=1.5",
