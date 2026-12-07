@@ -16,6 +16,7 @@ _shtab_sigillum_commands() {
     "tsl-import:"
     "tsl-list:"
     "verify:Verify a .pdf, .p7m, .xml, .tsr or .tsd file."
+    "version:Print the installed version. With --check, ask GitHub whether a newer release has been published."
   )
   _describe 'sigillum commands' _commands
 }
@@ -47,6 +48,7 @@ _shtab_sigillum_config_set_options=(
   "--tsa-password[TSA password]:tsa_password:"
   "--image[logo for the visible signature]:image:"
   "--position[corner preset for the visible signature]:position:(bottom-right bottom-left top-right top-left)"
+  "--update-check[check GitHub for newer releases\: auto follows the install channel (on everywhere except a source checkout)]:update_check:(auto on off)"
   "--country[primary eIDAS country (e.g. IT, DE). Empty string clears it (fall back to \$LANG).]:country:"
   "--active-countries[comma-separated list of country codes to include in the verification trust store. Empty string falls back to the primary country.]:active_countries:"
   "*--add-driver[add a directory (recursively scanned), glob, or file to the PKCS\#11 autodetect search list. Tried before the built-in paths. Repeatable.]:add_driver:"
@@ -146,6 +148,12 @@ _shtab_sigillum_verify_options=(
   ":signed\/timestamped file:"
 )
 
+_shtab_sigillum_version_options=(
+  "(- : *)"{-h,--help}"[show this help message and exit]"
+  "--check[query GitHub for the latest published release]"
+  "--json[JSON output]"
+)
+
 
 _shtab_sigillum() {
   local context state line curcontext="$curcontext" one_or_more='(-)*' remainder='(*)'
@@ -172,6 +180,7 @@ _shtab_sigillum() {
         tsl-import) _arguments -C -s $_shtab_sigillum_tsl_import_options ;;
         tsl-list) _arguments -C -s $_shtab_sigillum_tsl_list_options ;;
         verify) _arguments -C -s $_shtab_sigillum_verify_options ;;
+        version) _arguments -C -s $_shtab_sigillum_version_options ;;
       esac
   esac
 }

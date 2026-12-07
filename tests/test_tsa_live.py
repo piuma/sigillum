@@ -11,13 +11,11 @@ import pytest
 
 pytestmark = pytest.mark.network
 
-import socket
 import sys
 import tempfile
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
 
 from cryptography import x509
 
@@ -36,6 +34,7 @@ from fixtures import (
     make_minimal_pdf,
     make_p12_from_chain,
     make_test_chain,
+    require_working_tsa,
 )
 
 
@@ -49,17 +48,6 @@ def _fetch_freetsa_ca() -> list[x509.Certificate]:
         return list(x509.load_pem_x509_certificates(r.read()))
 
 
-def _tsa_reachable(url: str, timeout: float = 5.0) -> bool:
-    """Quick TCP probe to skip the test cleanly when the network is down."""
-    host = urlparse(url).hostname
-    port = 443 if url.startswith("https") else 80
-    try:
-        with socket.create_connection((host, port), timeout=timeout):
-            return True
-    except OSError:
-        return False
-
-
 def _make_credential(tmp: Path):
     chain = make_test_chain()
     p12_path = tmp / "test.p12"
@@ -69,9 +57,7 @@ def _make_credential(tmp: Path):
 
 
 def test_pades_level_t_with_freetsa():
-    if not _tsa_reachable(TSA_URL):
-        print("SKIP: FreeTSA non raggiungibile")
-        return
+    require_working_tsa(TSA_URL)
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
@@ -116,9 +102,7 @@ def test_pades_level_t_with_freetsa():
 
 
 def test_cades_level_t_with_freetsa():
-    if not _tsa_reachable(TSA_URL):
-        print("SKIP: FreeTSA non raggiungibile")
-        return
+    require_working_tsa(TSA_URL)
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)

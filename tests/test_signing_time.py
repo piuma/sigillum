@@ -152,7 +152,15 @@ def test_pades_cms_has_no_signing_time():
 
         hexed = re.search(rb"/Contents\s*<([0-9A-Fa-f]+)>", out.read_bytes())
         assert hexed, "no /Contents in the signed PDF"
-        blob = bytes.fromhex(hexed.group(1).decode().rstrip("0"))
+        # /Contents is a fixed-size hex string zero-padded to the right.
+        # Stripping the padding can cut a nibble off the last real byte —
+        # when the CMS happens to end in e.g. 0x10 — leaving an odd number
+        # of digits that bytes.fromhex rejects. It ends in one about once
+        # every dozen signatures, which is a flaky build, so pad it back.
+        trimmed = hexed.group(1).decode().rstrip("0")
+        if len(trimmed) % 2:
+            trimmed += "0"
+        blob = bytes.fromhex(trimmed)
         signer_info = asn1cms.ContentInfo.load(blob)["content"]["signer_infos"][0]
         attrs = {a["type"].native for a in signer_info["signed_attrs"]}
         assert "signing_time" not in attrs, (

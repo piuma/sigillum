@@ -26,7 +26,7 @@ import time
 from base64 import b64encode
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import ClassVar, Sequence
 
 import requests
 from asn1crypto import algos, cms, core, tsp
@@ -41,6 +41,78 @@ from .verifier import SignerInfo, VerifyResult, _verify_timestamp
 # TimeStampTokenEvidence, and TimeStampAndCRL, and registers the OID against
 # ContentInfo._oid_specs — we reuse them verbatim for full interop.
 _TIMESTAMPED_DATA_NAME = "timestamped_data"
+
+
+#: Ready-made TSA endpoints offered in the GUI, as (label, url). They live
+#: here rather than next to the widget that shows them: they are data about
+#: external services, they rot when a provider moves — issue #5, where
+#: InfoCert's old host stopped resolving after the Tinexta merger — and
+#: tests/test_tsa_presets.py watches them, which it cannot do from a module
+#: that needs GTK to import.
+#:
+#: The Italian qualified TSAs need a contract; they answer 401 and the
+#: username/password are HTTP Basic credentials.
+TSA_PRESETS: list[tuple[str, str]] = [
+    (_("FreeTSA — free, non-qualified"),
+     "https://freetsa.org/tsr"),
+    (_("Aruba PEC — IT qualified (contract required)"),
+     "https://servizi.arubapec.it/tsa/ngrequest.php"),
+    # Was https://stamper.infocert.it/tsa/ngrequest.php until the Tinexta
+    # merger: that host no longer resolves at all (GitHub issue #5). The
+    # live endpoint answers 401 with
+    #   WWW-Authenticate: Basic realm="InfoCert DTS Authentication Area"
+    (_("Tinexta InfoCert — IT qualified (contract required)"),
+     "https://digitaltimestamp.infocert.it/idts-rest/dts/timestamp"),
+    (_("Namirial — IT qualified (contract required)"),
+     "https://timestamp.namirialtsp.com"),
+    (_("DigiCert — free, non-qualified"),
+     "http://timestamp.digicert.com"),
+]
+
+
+class TimeStampResp(core.Sequence):
+    """RFC 3161 TimeStampResp, with timeStampToken genuinely optional.
+
+    asn1crypto's `tsp.TimeStampResp` declares the token mandatory, but
+    RFC 3161 §2.4.2 makes it OPTIONAL and a TSA that refuses omits it:
+
+        TimeStampResp ::= SEQUENCE {
+            status          PKIStatusInfo,
+            timeStampToken  TimeStampToken  OPTIONAL }
+
+    asn1crypto parses lazily and validates the whole sequence on the first
+    field access, so with its own spec even reading `["status"]` raises
+    ValueError on a refusal — which is exactly when the status is the thing
+    worth reading. The refusal reached the user as
+
+        Field "time_stamp_token" is missing from structure
+        while parsing asn1crypto.tsp.TimeStampResp
+
+    instead of whatever the TSA said was wrong, and the code below that
+    formats the real reason could never run.
+    """
+
+    # ClassVar only to satisfy the linter: asn1crypto reads `_fields` off
+    # the class and the list is its API, not mutable state of ours.
+    _fields: ClassVar[list] = [
+        ("status", tsp.PKIStatusInfo),
+        ("time_stamp_token", cms.ContentInfo, {"optional": True}),
+    ]
+
+
+def _refusal_reason(status_info: tsp.PKIStatusInfo) -> str:
+    """Everything the TSA said about why it refused, in one line."""
+    parts: list[str] = []
+    text = status_info["status_string"].native if "status_string" in status_info else None
+    if text:
+        # PKIFreeText is a sequence of strings, so .native is a list.
+        parts.append(" ".join(text) if isinstance(text, (list, tuple)) else str(text))
+    failure = status_info["fail_info"].native if "fail_info" in status_info else None
+    if failure:
+        parts.append(
+            ", ".join(sorted(failure)) if isinstance(failure, set) else str(failure)
+        )
+    return " — ".join(parts)
 
 
 # ----- HTTP round-trip with the TSA -----
@@ -82,15 +154,22 @@ def request_timestamp_token(
     resp = requests.post(tsa.url, data=req.dump(), headers=headers, timeout=timeout)
     resp.raise_for_status()
 
-    tsp_resp = tsp.TimeStampResp.load(resp.content)
+    tsp_resp = TimeStampResp.load(resp.content)
     status = tsp_resp["status"]["status"].native
-    if status != "granted":
-        info = tsp_resp["status"]
-        reason = info["status_string"].native if info["status_string"] is not None else ""
+    if status not in ("granted", "granted_with_mods"):
         raise RuntimeError(_("TSA rejected the request: status={status!r} ({reason})").format(
-            status=status, reason=reason
+            status=status, reason=_refusal_reason(tsp_resp["status"]) or _("no reason given"),
         ))
-    return tsp_resp["time_stamp_token"].dump()
+    token = tsp_resp["time_stamp_token"]
+    if not isinstance(token, cms.ContentInfo):
+        # Granted but nothing attached: malformed, and worth saying so
+        # rather than failing later on an empty token. RuntimeError and not
+        # TypeError (which the linter suggests): the server sent a bad
+        # answer, nobody passed us an argument of the wrong type.
+        raise RuntimeError(  # noqa: TRY004
+            _("TSA answered {status!r} but attached no timestamp token").format(status=status)
+        )
+    return token.dump()
 
 
 # ----- TSR / TSD producers -----

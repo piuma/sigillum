@@ -157,3 +157,38 @@ def write_fixture_files(
     pdf_path.write_bytes(make_minimal_pdf())
     p12_path.write_bytes(make_p12_from_chain(chain, password))
     return pdf_path, p12_path, chain
+
+
+def require_working_tsa(url: str, timeout: float = 5.0) -> None:
+    """Skip the calling test unless the TSA is up *and* issuing timestamps.
+
+    A TCP probe alone is not enough. FreeTSA — the TSA every live test here
+    uses — has been answering every request with "Error during serial number
+    generation" for days: the port is open, the service is not. Without this
+    check the tests fail on a third party's outage as though Sigillum had
+    regressed, which is how five of them went red during unrelated work.
+
+    It also replaces a `print` and a `return`, which pytest records as a
+    *pass*: a suite reporting green for tests that never ran.
+    """
+    import socket
+    from urllib.parse import urlparse
+
+    import pytest
+
+    host = urlparse(url).hostname
+    port = 443 if url.startswith("https") else 80
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            pass
+    except OSError as exc:
+        pytest.skip(f"TSA {url} non raggiungibile: {exc}")
+
+    from sigillum.core.timestamp import TSAConfig, request_timestamp_token
+
+    try:
+        request_timestamp_token(b"probe", TSAConfig(url=url), timeout=timeout)
+    except RuntimeError as exc:  # the TSA answered, and refused
+        pytest.skip(f"TSA {url} non sta rilasciando marche temporali: {exc}")
+    except Exception as exc:  # noqa: BLE001 — network, TLS, proxy: not our bug
+        pytest.skip(f"TSA {url} non utilizzabile: {exc}")

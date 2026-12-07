@@ -160,7 +160,7 @@ PYTHONPATH=src python -m sigillum [subcommand]
 1. Open the **Settings** tab.
 2. **Signing Device**: Choose PKCS#12 File or PKCS#11 Token.
 - For the token: click **"🔍Automatically detect token"** — Sigillum tries known PKCS#11 drivers (YubiKey, Bit4id, OpenSC, and Bit4id installed under `~/infocamere`, `~/aruba`, `~/dike*`) and select the first one that returns certificates.
-3. **Timestamp (TSA)**: Optional. Choose a preset (FreeTSA, Aruba PEC, InfoCert, Namirial, DigiCert) or enter a custom URL. If the TSA requires HTTP Basic Auth (qualified Italian TSAs), enter your username and password.
+3. **Timestamp (TSA)**: Optional. Choose a preset (FreeTSA, Aruba PEC, Tinexta InfoCert, Namirial, DigiCert) or enter a custom URL. If the TSA requires HTTP Basic Auth (qualified Italian TSAs), enter your username and password.
 4. **Visible signature**: Optional PNG/JPG logo that will appear to the left of the signature text. The preview shows how the box will look.
 5. **AgID Trust List**: Click "Import from TSL AgID" to download the certificates of qualified Italian CAs. Sigillum can also do this automatically if the file is more than 30 days old or has never been imported.
 6. Save.
@@ -199,7 +199,8 @@ sigillum detect [--json]
 sigillum config show [--json]
 sigillum config set [--cert P12 | --lib LIB --cert-id ID]
 [--tsa URL --tsa-user U --tsa-password P]
-[--image LOGO --position …]
+[--image LOGO --position …] [--update-check auto|on|off]
+sigillum version [--check] [--json]
 sigillum gui
 ```
 
@@ -265,6 +266,41 @@ sigillum detect
 Exit code: `0` success, `1` User error (incorrect argument, missing file),
 `2` Service error (TSA unreachable, network), `3` Signature verification failed
 (untrusted chain, invalid hash, etc.).
+
+## Update check
+
+Sigillum can tell you when a newer release has been published. It asks the
+GitHub releases API — never PyPI, whose version appears at tag time, before
+the packages of that release exist — at most once a day, and the request
+carries no identifier: not a machine id, not a usage counter, not even the
+running version in the `User-Agent`. Failure is silent by design: offline, a
+blocked proxy or a rate limit all mean "say nothing".
+
+The check runs everywhere except a source checkout, whose version is
+normally *ahead* of the latest release. What changes per channel is the
+advice, because the right way to update differs:
+
+| Installed from | Checks by default | What it tells you |
+|---|---|---|
+| PyPI (`pip`) | yes | `pip install --upgrade sigillum` |
+| Flatpak | yes | `flatpak update io.github.piuma.sigillum` |
+| `.rpm` / `.deb` | yes | to download the new package from the release page — no distribution ships Sigillum yet, so `dnf upgrade` will not bring it |
+| source checkout | no | nothing: `git pull` is up to you |
+
+```bash
+sigillum version                  # installed version + channel, no network
+sigillum version --check          # ask GitHub now
+sigillum config set --update-check on    # or: auto (default), off
+```
+
+In the GUI the check runs **once at startup** — never on a timer, never
+before a signature — and a bar appears at the top of the window only if
+there is actually something newer. Settings → About shows the state and has
+a "Check now" button.
+
+`SIGILLUM_NO_UPDATE_CHECK=1` disables it entirely, whatever the
+configuration says. It exists so that packagers and administrators do not
+have to patch the source to get a program that never reaches out on its own.
 
 ## Multi-country eIDAS support
 

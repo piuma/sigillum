@@ -816,6 +816,7 @@ def _cmd_config(args) -> int:
                 "tsa_password_set": bool(settings.tsa_password),
                 "signature_position": settings.signature_position,
                 "signature_image": settings.signature_image,
+                "update_check": settings.update_check,
                 "country": settings.country,
                 "primary_country": primary,
                 "active_countries": active,
@@ -843,6 +844,7 @@ def _cmd_config(args) -> int:
             print(_("Extra PKCS#11 search paths:"))
             for d in settings.extra_pkcs11_search_paths:
                 print(f"  - {d}")
+        print(_("Update check:    {value}").format(value=settings.update_check))
         print(_("Primary country: {cc}").format(cc=primary))
         print(_("Active for verify: {cc}").format(cc=", ".join(active)))
         if settings.tsl_imports:
@@ -888,6 +890,9 @@ def _cmd_config(args) -> int:
     if args.position is not None:
         settings.signature_position = args.position
         changed = True
+    if getattr(args, "update_check", None) is not None:
+        settings.update_check = args.update_check
+        changed = True
     if getattr(args, "country", None) is not None:
         from .core.settings import LOTL_COUNTRIES
         cc = args.country.strip().upper()
@@ -925,6 +930,66 @@ def _cmd_config(args) -> int:
         return _err(_("no option to modify passed to `config set`"))
     save_settings(settings)
     print(_("settings updated: {path}").format(path=settings_path()))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# `version` subcommand
+# ---------------------------------------------------------------------------
+
+def _cmd_version(args) -> int:
+    from .core.settings import load_settings
+    from .core.update import ENV_DISABLE, RELEASES_PAGE, check
+
+    # Without --check this reads the cache and opens no connection: nobody
+    # expects `sigillum version` to hit the network, least of all on an
+    # isolated signing machine.
+    settings = load_settings()
+    info = check(force=args.check, network=args.check, settings=settings)
+
+    if args.json:
+        print(json.dumps({
+            "version": info.current,
+            "channel": info.channel,
+            "latest": info.latest,
+            "outdated": info.outdated,
+            "check_disabled": info.disabled,
+            "checked_now": args.check and not info.disabled and not info.from_cache,
+        }, indent=2))
+        return 0
+
+    print(f"sigillum {info.current}")
+    print(_("Installed from:  {channel}").format(channel=info.channel_label()))
+    if info.disabled:
+        # Three different reasons, and "it's off" alone would send people
+        # looking in the wrong place for the switch.
+        if os.environ.get(ENV_DISABLE, "").strip() not in ("", "0"):
+            # The environment switch outranks the setting, so pointing at
+            # `config set` here would send the user to a knob that changes
+            # nothing while the variable is in place.
+            print(_("Update check:    disabled by ${var}").format(var=ENV_DISABLE))
+            return 0
+        if settings.update_check == "off":
+            why = _("turned off in the settings")
+        else:
+            why = _("off by default for this install channel")
+        print(_("Update check:    {why} — enable with "
+                "`sigillum config set --update-check on`").format(why=why))
+        return 0
+    if info.latest is None:
+        if args.check:
+            print(_("Latest release:  could not be determined"))
+        else:
+            print(_("Latest release:  unknown — run `sigillum version --check`"))
+        return 0
+    if info.outdated:
+        print(_("Latest release:  {version} — update available").format(version=info.latest))
+        print(info.upgrade_hint())
+        # "Release page", not "Release notes": on a distro install this is
+        # where the new package is downloaded from, not just what changed.
+        print(_("Release page:    {url}").format(url=RELEASES_PAGE))
+    else:
+        print(_("Latest release:  {version} — up to date").format(version=info.latest))
     return 0
 
 
@@ -1111,6 +1176,11 @@ def build_parser() -> argparse.ArgumentParser:
     cfg_set.add_argument("--position", choices=[
         "bottom-right", "bottom-left", "top-right", "top-left",
     ], help=_("corner preset for the visible signature"))
+    cfg_set.add_argument("--update-check", dest="update_check",
+                         choices=["auto", "on", "off"],
+                         help=_("check GitHub for newer releases: auto follows "
+                                "the install channel (on everywhere except a "
+                                "source checkout)"))
     cfg_set.add_argument("--country", metavar="CC",
                          help=_("primary eIDAS country (e.g. IT, DE). "
                                 "Empty string clears it (fall back to $LANG)."))
@@ -1127,6 +1197,17 @@ def build_parser() -> argparse.ArgumentParser:
                          action="append",
                          help=_("remove a previously added entry. Repeatable."))
     p_cfg.set_defaults(func=_cmd_config, action=None, json=False)
+
+    # version
+    p_vers = sub.add_parser(
+        "version", help=_("show the installed version and how it was installed"),
+        description=_("Print the installed version. With --check, ask GitHub "
+                      "whether a newer release has been published."),
+    )
+    p_vers.add_argument("--check", action="store_true",
+                        help=_("query GitHub for the latest published release"))
+    p_vers.add_argument("--json", action="store_true", help=_("JSON output"))
+    p_vers.set_defaults(func=_cmd_version)
 
     # gui
     p_gui = sub.add_parser("gui", help=_("launch the graphical interface"))
