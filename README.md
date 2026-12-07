@@ -160,7 +160,7 @@ PYTHONPATH=src python -m sigillum [subcommand]
 1. Open the **Settings** tab.
 2. **Signing Device**: Choose PKCS#12 File or PKCS#11 Token.
 - For the token: click **"🔍Automatically detect token"** — Sigillum tries known PKCS#11 drivers (YubiKey, Bit4id, OpenSC, and Bit4id installed under `~/infocamere`, `~/aruba`, `~/dike*`) and select the first one that returns certificates.
-3. **Timestamp (TSA)**: Optional. Choose a preset (FreeTSA, Aruba PEC, InfoCert, Namirial, DigiCert) or enter a custom URL. If the TSA requires HTTP Basic Auth (qualified Italian TSAs), enter your username and password.
+3. **Timestamp (TSA)**: Optional. Choose a preset (FreeTSA, Aruba PEC, Tinexta InfoCert, Namirial, DigiCert) or enter a custom URL. If the TSA requires HTTP Basic Auth (qualified Italian TSAs), enter your username and password.
 4. **Visible signature**: Optional PNG/JPG logo that will appear to the left of the signature text. The preview shows how the box will look.
 5. **AgID Trust List**: Click "Import from TSL AgID" to download the certificates of qualified Italian CAs. Sigillum can also do this automatically if the file is more than 30 days old or has never been imported.
 6. Save.

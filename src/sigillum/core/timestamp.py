@@ -43,6 +43,33 @@ from .verifier import SignerInfo, VerifyResult, _verify_timestamp
 _TIMESTAMPED_DATA_NAME = "timestamped_data"
 
 
+#: Ready-made TSA endpoints offered in the GUI, as (label, url). They live
+#: here rather than next to the widget that shows them: they are data about
+#: external services, they rot when a provider moves — issue #5, where
+#: InfoCert's old host stopped resolving after the Tinexta merger — and
+#: tests/test_tsa_presets.py watches them, which it cannot do from a module
+#: that needs GTK to import.
+#:
+#: The Italian qualified TSAs need a contract; they answer 401 and the
+#: username/password are HTTP Basic credentials.
+TSA_PRESETS: list[tuple[str, str]] = [
+    (_("FreeTSA — free, non-qualified"),
+     "https://freetsa.org/tsr"),
+    (_("Aruba PEC — IT qualified (contract required)"),
+     "https://servizi.arubapec.it/tsa/ngrequest.php"),
+    # Was https://stamper.infocert.it/tsa/ngrequest.php until the Tinexta
+    # merger: that host no longer resolves at all (GitHub issue #5). The
+    # live endpoint answers 401 with
+    #   WWW-Authenticate: Basic realm="InfoCert DTS Authentication Area"
+    (_("Tinexta InfoCert — IT qualified (contract required)"),
+     "https://digitaltimestamp.infocert.it/idts-rest/dts/timestamp"),
+    (_("Namirial — IT qualified (contract required)"),
+     "https://timestamp.namirialtsp.com"),
+    (_("DigiCert — free, non-qualified"),
+     "http://timestamp.digicert.com"),
+]
+
+
 # ----- HTTP round-trip with the TSA -----
 
 @dataclass

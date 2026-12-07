@@ -112,21 +112,11 @@ DEFAULT_PKCS11_LIBS = [
 ]
 
 
-# Preset Time-Stamp Authorities. Italian QTSAs (Aruba, InfoCert, Namirial)
-# require a contract/credentials for production use — they're listed for
-# convenience but signing against them will fail without proper auth setup.
-TSA_PRESETS: list[tuple[str, str]] = [
-    (_("FreeTSA — free, non-qualified"),
-     "https://freetsa.org/tsr"),
-    (_("Aruba PEC — IT qualified (contract required)"),
-     "https://servizi.arubapec.it/tsa/ngrequest.php"),
-    (_("InfoCert — IT qualified (contract required)"),
-     "https://stamper.infocert.it/tsa/ngrequest.php"),
-    (_("Namirial — IT qualified (contract required)"),
-     "https://timestamp.namirialtsp.com"),
-    (_("DigiCert — free, non-qualified"),
-     "http://timestamp.digicert.com"),
-]
+# Preset Time-Stamp Authorities, defined in core/timestamp.py: they are data
+# about external services, not interface, and a test that watches them for
+# rot must be able to import them without GTK. Italian QTSAs require a
+# contract — signing against them fails without credentials.
+from sigillum.core.timestamp import TSA_PRESETS  # noqa: E402
 
 
 def _default_pkcs11_lib() -> str:
