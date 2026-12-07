@@ -985,7 +985,9 @@ def _cmd_version(args) -> int:
     if info.outdated:
         print(_("Latest release:  {version} — update available").format(version=info.latest))
         print(info.upgrade_hint())
-        print(_("Release notes:   {url}").format(url=RELEASES_PAGE))
+        # "Release page", not "Release notes": on a distro install this is
+        # where the new package is downloaded from, not just what changed.
+        print(_("Release page:    {url}").format(url=RELEASES_PAGE))
     else:
         print(_("Latest release:  {version} — up to date").format(version=info.latest))
     return 0

@@ -284,7 +284,7 @@ advice, because the right way to update differs:
 |---|---|---|
 | PyPI (`pip`) | yes | `pip install --upgrade sigillum` |
 | Flatpak | yes | `flatpak update io.github.piuma.sigillum` |
-| `.rpm` / `.deb` | yes | that the update will arrive through the package manager — never to install it by hand, which for a signing tool would be bad advice |
+| `.rpm` / `.deb` | yes | to download the new package from the release page — no distribution ships Sigillum yet, so `dnf upgrade` will not bring it |
 | source checkout | no | nothing: `git pull` is up to you |
 
 ```bash

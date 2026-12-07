@@ -420,7 +420,7 @@ def test_flatpak_wins_over_everything(monkeypatch, tmp_path):
 @pytest.mark.parametrize("channel,needle", [
     ("pip", "pip install"),
     ("flatpak", "flatpak update"),
-    ("system", "package manager"),
+    ("system", "release page"),
     ("source", "git pull"),
 ])
 def test_upgrade_hint_matches_the_channel(channel, needle):

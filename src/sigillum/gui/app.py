@@ -531,7 +531,7 @@ class SettingsView(Gtk.Box):
         box.pack_start(status_row, False, False, 0)
 
         self._update_link = Gtk.LinkButton.new_with_label(
-            RELEASES_PAGE, _("Open the release notes"),
+            RELEASES_PAGE, _("Open the release page"),
         )
         self._update_link.set_halign(Gtk.Align.START)
         self._update_link.set_no_show_all(True)
@@ -3306,7 +3306,9 @@ class SigillumWindow(Gtk.ApplicationWindow):
         self._update_bar_label = Gtk.Label(xalign=0, wrap=True)
         content = self._update_bar.get_content_area()
         content.add(self._update_bar_label)
-        notes_button = self._update_bar.add_button(_("Release notes"), Gtk.ResponseType.OK)
+        notes_button = self._update_bar.add_button(
+            _("Release page"), Gtk.ResponseType.OK,
+        )
         self._update_bar.connect("response", self._on_update_bar_response)
         # Show the contents now, then mark the bar itself no-show-all. The
         # flag keeps the window's show_all() from revealing the bar at

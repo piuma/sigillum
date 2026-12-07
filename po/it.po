@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-07 12:25+0100\n"
+"POT-Creation-Date: 2026-12-07 12:39+0100\n"
 "PO-Revision-Date: 2026-05-22 10:20+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -543,161 +543,161 @@ msgstr "Ultima release:  sconosciuta — esegui `sigillum version --check`"
 msgid "Latest release:  {version} — update available"
 msgstr "Ultima release:  {version} — aggiornamento disponibile"
 
-#: src/sigillum/cli.py:988
-#, python-brace-format
-msgid "Release notes:   {url}"
-msgstr "Note di rilascio: {url}"
-
 #: src/sigillum/cli.py:990
+#, python-brace-format
+msgid "Release page:    {url}"
+msgstr "Pagina release:  {url}"
+
+#: src/sigillum/cli.py:992
 #, python-brace-format
 msgid "Latest release:  {version} — up to date"
 msgstr "Ultima release:  {version} — sei aggiornato"
 
-#: src/sigillum/cli.py:1008
+#: src/sigillum/cli.py:1010
 msgid "PKCS#12 (.p12/.pfx) or PEM file to use"
 msgstr "file PKCS#12 (.p12/.pfx) o PEM da usare"
 
-#: src/sigillum/cli.py:1009
+#: src/sigillum/cli.py:1011
 msgid "path to the token's PKCS#11 (.so) module"
 msgstr "path al modulo PKCS#11 (.so) del token"
 
-#: src/sigillum/cli.py:1011
+#: src/sigillum/cli.py:1013
 msgid "composite id of the certificate on the token (see `sigillum detect`)"
 msgstr "ID composto del certificato sul token (vedi `sigillum detect`)"
 
-#: src/sigillum/cli.py:1015
+#: src/sigillum/cli.py:1017
 msgid "TSA URL (overrides settings)"
 msgstr "URL della TSA (sovrascrive le impostazioni)"
 
-#: src/sigillum/cli.py:1016
+#: src/sigillum/cli.py:1018
 msgid "HTTP Basic username for the TSA"
 msgstr "username HTTP Basic per la TSA"
 
-#: src/sigillum/cli.py:1018
+#: src/sigillum/cli.py:1020
 msgid "HTTP Basic password for the TSA (alt: $SIGILLUM_TSA_PASSWORD)"
 msgstr "password HTTP Basic per la TSA (alt: $SIGILLUM_TSA_PASSWORD)"
 
-#: src/sigillum/cli.py:1024
+#: src/sigillum/cli.py:1026
 msgid "Sign, verify, timestamp and encrypt documents."
 msgstr "Firma, verifica, marca temporale, cifratura di documenti."
 
-#: src/sigillum/cli.py:1027
+#: src/sigillum/cli.py:1029
 msgid "command"
 msgstr "comando"
 
-#: src/sigillum/cli.py:1031
+#: src/sigillum/cli.py:1033
 msgid "sign a PDF/XML/file (PAdES/XAdES/CAdES)"
 msgstr "firma un PDF/XML/file (PAdES/XAdES/CAdES)"
 
-#: src/sigillum/cli.py:1032
+#: src/sigillum/cli.py:1034
 msgid "Sign the input file. The format is derived from the extension."
 msgstr "Firma il file di input. Il formato è dedotto dall'estensione."
 
-#: src/sigillum/cli.py:1034
+#: src/sigillum/cli.py:1036
 msgid "file to sign"
 msgstr "file da firmare"
 
-#: src/sigillum/cli.py:1035
+#: src/sigillum/cli.py:1037
 msgid "output file (default: derived from input)"
 msgstr "file di output (default: derivato dall'input)"
 
-#: src/sigillum/cli.py:1037
+#: src/sigillum/cli.py:1039
 msgid "signature level (default: B)"
 msgstr "livello firma (default: B)"
 
-#: src/sigillum/cli.py:1039
+#: src/sigillum/cli.py:1041
 msgid "PAdES: add a graphical appearance"
 msgstr "PAdES: aggiungi appearance grafico"
 
-#: src/sigillum/cli.py:1041
+#: src/sigillum/cli.py:1043
 msgid "page for the visible signature (0=first, -1=last)"
 msgstr "pagina su cui apporre la firma visibile (0=prima, -1=ultima)"
 
-#: src/sigillum/cli.py:1044 src/sigillum/cli.py:1176
+#: src/sigillum/cli.py:1046 src/sigillum/cli.py:1178
 msgid "corner preset for the visible signature"
 msgstr "preset angolo firma visibile"
 
-#: src/sigillum/cli.py:1045
+#: src/sigillum/cli.py:1047
 msgid "explicit rectangle in PDF points: x1,y1,x2,y2"
 msgstr "rettangolo esplicito in punti PDF: x1,y1,x2,y2"
 
-#: src/sigillum/cli.py:1046
+#: src/sigillum/cli.py:1048
 msgid "PNG/JPG logo for the visible signature"
 msgstr "logo PNG/JPG per la firma visibile"
 
-#: src/sigillum/cli.py:1047
+#: src/sigillum/cli.py:1049
 msgid "reason for the signature (PAdES)"
 msgstr "motivo della firma (PAdES)"
 
-#: src/sigillum/cli.py:1048
+#: src/sigillum/cli.py:1050
 msgid "location of the signing (PAdES)"
 msgstr "luogo della firma (PAdES)"
 
-#: src/sigillum/cli.py:1049
+#: src/sigillum/cli.py:1051
 msgid "signer's contact (PAdES)"
 msgstr "contatto del firmatario (PAdES)"
 
-#: src/sigillum/cli.py:1056
+#: src/sigillum/cli.py:1058
 msgid "verify a signature or a timestamp"
 msgstr "verifica una firma o una marca temporale"
 
-#: src/sigillum/cli.py:1057
+#: src/sigillum/cli.py:1059
 msgid "Verify a .pdf, .p7m, .xml, .tsr or .tsd file."
 msgstr "Verifica un .pdf, .p7m, .xml, .tsr o .tsd."
 
-#: src/sigillum/cli.py:1059
+#: src/sigillum/cli.py:1061
 msgid "signed/timestamped file"
 msgstr "file firmato/marcato"
 
-#: src/sigillum/cli.py:1061
+#: src/sigillum/cli.py:1063
 msgid "original file (required for .tsr and detached CAdES)"
 msgstr "file originale (richiesto per .tsr e per CAdES detached)"
 
-#: src/sigillum/cli.py:1063
+#: src/sigillum/cli.py:1065
 msgid "PEM with extra CAs for the signer chain (repeatable)"
 msgstr "PEM con CA aggiuntive per la catena del firmatario (ripetibile)"
 
-#: src/sigillum/cli.py:1065
+#: src/sigillum/cli.py:1067
 msgid "PEM with extra CAs for the TSA chain (repeatable)"
 msgstr "PEM con CA aggiuntive per la catena della TSA (ripetibile)"
 
-#: src/sigillum/cli.py:1068
+#: src/sigillum/cli.py:1070
 msgid ""
 "look up revocation online (OCSP, then CRL) when the signature carries no "
 "validation data; embedded data is always checked"
 msgstr ""
-"verifica la revoca online (OCSP, poi CRL) quando la firma non porta "
-"dati di validazione; i dati incorporati sono sempre verificati"
+"verifica la revoca online (OCSP, poi CRL) quando la firma non porta dati di "
+"validazione; i dati incorporati sono sempre verificati"
 
-#: src/sigillum/cli.py:1071
+#: src/sigillum/cli.py:1073
 msgid "machine-readable JSON output"
 msgstr "output JSON machine-readable"
 
-#: src/sigillum/cli.py:1076
+#: src/sigillum/cli.py:1078
 msgid "standalone timestamp (TSR / TSD)"
 msgstr "marca temporale standalone (TSR / TSD)"
 
-#: src/sigillum/cli.py:1077
+#: src/sigillum/cli.py:1079
 msgid "Timestamp any file via RFC 3161."
 msgstr "Marca temporalmente un file qualunque via RFC 3161."
 
-#: src/sigillum/cli.py:1079
+#: src/sigillum/cli.py:1081
 msgid "file to timestamp"
 msgstr "file da marcare temporalmente"
 
-#: src/sigillum/cli.py:1080
+#: src/sigillum/cli.py:1082
 msgid "output file (default: <input>.tsr/.tsd)"
 msgstr "file di output (default: <input>.tsr/.tsd)"
 
-#: src/sigillum/cli.py:1082
+#: src/sigillum/cli.py:1084
 msgid "output format (default: tsd)"
 msgstr "formato output (default: tsd)"
 
-#: src/sigillum/cli.py:1089
+#: src/sigillum/cli.py:1091
 msgid "extract the embedded payload from a .p7m (CMS enveloping)"
 msgstr "estrae il contenuto incorporato in un .p7m (CMS enveloping)"
 
-#: src/sigillum/cli.py:1091
+#: src/sigillum/cli.py:1093
 msgid ""
 "Extract the original document carried inside a CAdES enveloping signature. "
 "Fails on detached signatures."
@@ -705,46 +705,46 @@ msgstr ""
 "Estrae il documento originale contenuto in una firma CAdES enveloping. "
 "Fallisce sulle firme detached."
 
-#: src/sigillum/cli.py:1095
+#: src/sigillum/cli.py:1097
 msgid ".p7m file to extract"
 msgstr "file .p7m da cui estrarre"
 
-#: src/sigillum/cli.py:1097
+#: src/sigillum/cli.py:1099
 msgid "output file (default: strip the .p7m suffix)"
 msgstr "file di output (default: senza il suffisso .p7m)"
 
-#: src/sigillum/cli.py:1099
+#: src/sigillum/cli.py:1101
 msgid ""
 "extract only one CMS layer instead of recursing into nested .p7m wrappers"
 msgstr ""
 "estrae un solo livello CMS invece di scendere ricorsivamente nei .p7m "
 "annidati"
 
-#: src/sigillum/cli.py:1105
+#: src/sigillum/cli.py:1107
 msgid "encrypt a file (symmetric or asymmetric)"
 msgstr "cifra un file (simmetrica o asimmetrica)"
 
-#: src/sigillum/cli.py:1106
+#: src/sigillum/cli.py:1108
 msgid "Encrypt the input file. Default: symmetric AES-256 with password."
 msgstr "Cifra il file di input. Default: simmetrica AES-256 con password."
 
-#: src/sigillum/cli.py:1108
+#: src/sigillum/cli.py:1110
 msgid "plaintext file"
 msgstr "file in chiaro"
 
-#: src/sigillum/cli.py:1109
+#: src/sigillum/cli.py:1111
 msgid "output encrypted file"
 msgstr "file cifrato di output"
 
-#: src/sigillum/cli.py:1111
+#: src/sigillum/cli.py:1113
 msgid "symmetric (password) or asymmetric (certificate)"
 msgstr "simmetrica (password) o asimmetrica (certificato)"
 
-#: src/sigillum/cli.py:1114
+#: src/sigillum/cli.py:1116
 msgid "symmetric algorithm (default: AES-256)"
 msgstr "algoritmo simmetrico (default: AES-256)"
 
-#: src/sigillum/cli.py:1116
+#: src/sigillum/cli.py:1118
 msgid ""
 "recipient certificate (.p12/.pem file); if omitted, encrypts to the "
 "configured cert"
@@ -752,28 +752,28 @@ msgstr ""
 "cert del destinatario (file .p12/.pem); se omesso si cifra al cert "
 "configurato"
 
-#: src/sigillum/cli.py:1123
+#: src/sigillum/cli.py:1125
 msgid "decrypt a file (format auto-detected)"
 msgstr "decifra un file (formato auto-rilevato)"
 
-#: src/sigillum/cli.py:1124
+#: src/sigillum/cli.py:1126
 msgid "Decrypt a .enc (symmetric) or .p7e (CMS EnvelopedData) file."
 msgstr "Decifra un .enc (simmetrico) o .p7e (CMS EnvelopedData)."
 
-#: src/sigillum/cli.py:1126
+#: src/sigillum/cli.py:1128
 msgid "encrypted file"
 msgstr "file cifrato"
 
-#: src/sigillum/cli.py:1127
+#: src/sigillum/cli.py:1129
 msgid "output plaintext file"
 msgstr "file in chiaro di output"
 
 #
-#: src/sigillum/cli.py:1134
+#: src/sigillum/cli.py:1136
 msgid "download a national Trust List into local bundles via EU LOTL"
 msgstr "scarica una Trust List nazionale nei bundle locali via EU LOTL"
 
-#: src/sigillum/cli.py:1140
+#: src/sigillum/cli.py:1142
 msgid ""
 "ISO country code (e.g. IT, DE, FR). Defaults to the primary country derived "
 "from settings or $LANG."
@@ -781,72 +781,71 @@ msgstr ""
 "codice ISO del paese (es. IT, DE, FR). Default: paese primario da settings o "
 "$LANG."
 
-#: src/sigillum/cli.py:1147
+#: src/sigillum/cli.py:1149
 msgid "list every imported national Trust List with its age"
 msgstr "elenca ogni Trust List nazionale importata con la sua età"
 
-#: src/sigillum/cli.py:1153
+#: src/sigillum/cli.py:1155
 msgid "detect PKCS#11 drivers, USB tokens and certificates"
 msgstr "rileva driver PKCS#11, token USB e certificati"
 
-#: src/sigillum/cli.py:1155 src/sigillum/cli.py:1164 src/sigillum/cli.py:1207
+#: src/sigillum/cli.py:1157 src/sigillum/cli.py:1166 src/sigillum/cli.py:1209
 msgid "JSON output"
 msgstr "output JSON"
 
-#: src/sigillum/cli.py:1160
+#: src/sigillum/cli.py:1162
 msgid "show or modify persistent settings"
 msgstr "mostra o modifica le impostazioni persistenti"
 
-#: src/sigillum/cli.py:1162
+#: src/sigillum/cli.py:1164
 msgid "action"
 msgstr "azione"
 
-#: src/sigillum/cli.py:1163
+#: src/sigillum/cli.py:1165
 msgid "print the current configuration"
 msgstr "stampa la configurazione corrente"
 
-#: src/sigillum/cli.py:1165
+#: src/sigillum/cli.py:1167
 msgid "modify a value"
 msgstr "modifica un valore"
 
-#: src/sigillum/cli.py:1166
+#: src/sigillum/cli.py:1168
 msgid "use this PKCS#12 file as the device"
 msgstr "usa questo file PKCS#12 come dispositivo"
 
-#: src/sigillum/cli.py:1167
+#: src/sigillum/cli.py:1169
 msgid "path to the token's PKCS#11 module"
 msgstr "path al modulo PKCS#11 del token"
 
-#: src/sigillum/cli.py:1169
+#: src/sigillum/cli.py:1171
 msgid "composite id of the certificate on the token"
 msgstr "ID composto del certificato sul token"
 
-#: src/sigillum/cli.py:1170
+#: src/sigillum/cli.py:1172
 msgid "TSA URL"
 msgstr "URL della TSA"
 
-#: src/sigillum/cli.py:1171
+#: src/sigillum/cli.py:1173
 msgid "TSA username"
 msgstr "username TSA"
 
-#: src/sigillum/cli.py:1172
+#: src/sigillum/cli.py:1174
 msgid "TSA password"
 msgstr "password TSA"
 
-#: src/sigillum/cli.py:1173
+#: src/sigillum/cli.py:1175
 msgid "logo for the visible signature"
 msgstr "logo per la firma visibile"
 
-#: src/sigillum/cli.py:1179
+#: src/sigillum/cli.py:1181
 msgid ""
 "check GitHub for newer releases: auto follows the install channel (on "
 "everywhere except a source checkout)"
 msgstr ""
-"controlla su GitHub se ci sono release più recenti: auto segue il "
-"canale di installazione (attivo ovunque tranne che su un checkout dei "
-"sorgenti)"
+"controlla su GitHub se ci sono release più recenti: auto segue il canale di "
+"installazione (attivo ovunque tranne che su un checkout dei sorgenti)"
 
-#: src/sigillum/cli.py:1183
+#: src/sigillum/cli.py:1185
 msgid ""
 "primary eIDAS country (e.g. IT, DE). Empty string clears it (fall back to "
 "$LANG)."
@@ -854,7 +853,7 @@ msgstr ""
 "paese eIDAS primario (es. IT, DE). Stringa vuota lo rimuove (fallback a "
 "$LANG)."
 
-#: src/sigillum/cli.py:1186
+#: src/sigillum/cli.py:1188
 msgid ""
 "comma-separated list of country codes to include in the verification trust "
 "store. Empty string falls back to the primary country."
@@ -862,24 +861,24 @@ msgstr ""
 "elenco di codici paese separati da virgola da includere nel trust store di "
 "verifica. Stringa vuota torna al paese primario."
 
-#: src/sigillum/cli.py:1191
+#: src/sigillum/cli.py:1193
 msgid ""
 "add a directory (recursively scanned), glob, or file to the PKCS#11 "
 "autodetect search list. Tried before the built-in paths. Repeatable."
 msgstr ""
 "aggiunge una directory (scansionata ricorsivamente), un glob o un file "
-"all'elenco di ricerca del rilevamento automatico PKCS#11. Provati "
-"prima dei percorsi predefiniti. Ripetibile."
+"all'elenco di ricerca del rilevamento automatico PKCS#11. Provati prima dei "
+"percorsi predefiniti. Ripetibile."
 
-#: src/sigillum/cli.py:1196
+#: src/sigillum/cli.py:1198
 msgid "remove a previously added entry. Repeatable."
 msgstr "rimuove una voce aggiunta in precedenza. Ripetibile."
 
-#: src/sigillum/cli.py:1201
+#: src/sigillum/cli.py:1203
 msgid "show the installed version and how it was installed"
 msgstr "mostra la versione installata e come è stata installata"
 
-#: src/sigillum/cli.py:1202
+#: src/sigillum/cli.py:1204
 msgid ""
 "Print the installed version. With --check, ask GitHub whether a newer "
 "release has been published."
@@ -887,19 +886,19 @@ msgstr ""
 "Stampa la versione installata. Con --check, chiede a GitHub se è stata "
 "pubblicata una release più recente."
 
-#: src/sigillum/cli.py:1206
+#: src/sigillum/cli.py:1208
 msgid "query GitHub for the latest published release"
 msgstr "interroga GitHub sull'ultima release pubblicata"
 
-#: src/sigillum/cli.py:1211
+#: src/sigillum/cli.py:1213
 msgid "launch the graphical interface"
 msgstr "avvia l'interfaccia grafica"
 
-#: src/sigillum/cli.py:1213
+#: src/sigillum/cli.py:1215
 msgid "arguments passed to GtkApplication"
 msgstr "argomenti passati a GtkApplication"
 
-#: src/sigillum/cli.py:1228
+#: src/sigillum/cli.py:1230
 msgid ""
 "\n"
 "interrupted."
@@ -1143,47 +1142,47 @@ msgstr "TSD senza TimeStampToken"
 msgid "not a TSD file"
 msgstr "non è un file TSD"
 
-#: src/sigillum/core/update.py:100
+#: src/sigillum/core/update.py:99
 msgid "PyPI (pip)"
 msgstr "PyPI (pip)"
 
-#: src/sigillum/core/update.py:101
+#: src/sigillum/core/update.py:100
 msgid "Flatpak"
 msgstr "Flatpak"
 
-#: src/sigillum/core/update.py:102
+#: src/sigillum/core/update.py:101
 msgid "distribution package"
 msgstr "pacchetto della distribuzione"
 
-#: src/sigillum/core/update.py:103
+#: src/sigillum/core/update.py:102
 msgid "source checkout"
 msgstr "checkout dei sorgenti"
 
-#: src/sigillum/core/update.py:104
+#: src/sigillum/core/update.py:103
 msgid "unknown"
 msgstr "sconosciuto"
 
-#: src/sigillum/core/update.py:109
+#: src/sigillum/core/update.py:108
 msgid "Update with: pip install --upgrade sigillum"
 msgstr "Aggiorna con: pip install --upgrade sigillum"
 
-#: src/sigillum/core/update.py:111
+#: src/sigillum/core/update.py:110
 msgid "Update with: flatpak update io.github.piuma.sigillum"
 msgstr "Aggiorna con: flatpak update io.github.piuma.sigillum"
 
-#: src/sigillum/core/update.py:114
-msgid ""
-"Installed from your distribution's packages: the update will arrive through "
-"the package manager."
-msgstr ""
-"Installato dai pacchetti della tua distribuzione: l'aggiornamento arriverà "
-"dal gestore di pacchetti."
-
 #: src/sigillum/core/update.py:118
+msgid ""
+"Not in the distribution repositories yet: download the new .rpm or .deb from "
+"the release page."
+msgstr ""
+"Non è ancora nei repository delle distribuzioni: scarica il nuovo .rpm "
+"o .deb dalla pagina della release."
+
+#: src/sigillum/core/update.py:122
 msgid "Running from a source checkout: git pull."
 msgstr "In esecuzione da un checkout dei sorgenti: git pull."
 
-#: src/sigillum/core/update.py:119
+#: src/sigillum/core/update.py:123
 #, python-brace-format
 msgid "Downloads: {url}"
 msgstr "Download: {url}"
@@ -1396,8 +1395,8 @@ msgstr "Modifiche non salvate"
 #: src/sigillum/gui/app.py:317
 msgid "You have unsaved changes in Settings. Save them before leaving?"
 msgstr ""
-"Ci sono modifiche non salvate nelle Impostazioni. Vuoi salvarle prima "
-"di uscire?"
+"Ci sono modifiche non salvate nelle Impostazioni. Vuoi salvarle prima di "
+"uscire?"
 
 #: src/sigillum/gui/app.py:322
 msgid "Discard"
@@ -1488,8 +1487,8 @@ msgid "Check now"
 msgstr "Controlla ora"
 
 #: src/sigillum/gui/app.py:534
-msgid "Open the release notes"
-msgstr "Apri le note di rilascio"
+msgid "Open the release page"
+msgstr "Apri la pagina della release"
 
 #: src/sigillum/gui/app.py:542
 msgid "Check at startup:"
@@ -1663,10 +1662,10 @@ msgid ""
 "<tt>.so</tt> file, type it in the <b>PKCS#11 driver</b> field above instead."
 "</small>"
 msgstr ""
-"<small>Aggiungi le directory in cui Sigillum deve cercare "
-"ricorsivamente un modulo PKCS#11 quando il rilevamento automatico non "
-"trova nulla. Se conosci già il file <tt>.so</tt> esatto, scrivilo "
-"invece nel campo <b>Driver PKCS#11</b> qui sopra.</small>"
+"<small>Aggiungi le directory in cui Sigillum deve cercare ricorsivamente un "
+"modulo PKCS#11 quando il rilevamento automatico non trova nulla. Se conosci "
+"già il file <tt>.so</tt> esatto, scrivilo invece nel campo <b>Driver "
+"PKCS#11</b> qui sopra.</small>"
 
 #: src/sigillum/gui/app.py:940
 msgid "＋ Add directory…"
@@ -1784,9 +1783,8 @@ msgid ""
 "<tt>.so</tt> files before the built-in paths.</small>"
 msgstr ""
 "<b>Driver già installato in un percorso non standard?</b>\n"
-"<small>Indica una directory a Sigillum: verrà scansionata "
-"ricorsivamente in cerca di file <tt>.so</tt> prima dei percorsi "
-"predefiniti.</small>"
+"<small>Indica una directory a Sigillum: verrà scansionata ricorsivamente in "
+"cerca di file <tt>.so</tt> prima dei percorsi predefiniti.</small>"
 
 #: src/sigillum/gui/app.py:1202
 msgid "＋ Add directory and re-scan…"
@@ -2363,8 +2361,8 @@ msgid ""
 "Contact the CA when the signature carries no revocation data. Data embedded "
 "in an LT signature is always checked, offline."
 msgstr ""
-"Contatta la CA quando la firma non porta dati di revoca. I dati "
-"incorporati in una firma LT sono sempre verificati, offline."
+"Contatta la CA quando la firma non porta dati di revoca. I dati incorporati "
+"in una firma LT sono sempre verificati, offline."
 
 #: src/sigillum/gui/app.py:2872 src/sigillum/gui/app.py:3280
 msgid "Verify"
@@ -2515,33 +2513,33 @@ msgstr "TSA non fidata"
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: src/sigillum/gui/app.py:3309
-msgid "Release notes"
-msgstr "Note di rilascio"
+#: src/sigillum/gui/app.py:3310
+msgid "Release page"
+msgstr "Pagina della release"
 
-#: src/sigillum/gui/app.py:3416
+#: src/sigillum/gui/app.py:3418
 #, python-brace-format
 msgid "Sigillum {new} is available — you are running {old}. {hint}"
 msgstr "È disponibile Sigillum {new} — stai usando la {old}. {hint}"
 
-#: src/sigillum/gui/app.py:3483
+#: src/sigillum/gui/app.py:3485
 msgid "✓ signature verified (LOTL-anchored)"
 msgstr "✓ firma verificata (ancorata a LOTL)"
 
-#: src/sigillum/gui/app.py:3485
+#: src/sigillum/gui/app.py:3487
 msgid "✓ signature verified (no LOTL)"
 msgstr "✓ firma verificata (senza LOTL)"
 
-#: src/sigillum/gui/app.py:3487
+#: src/sigillum/gui/app.py:3489
 msgid "⚠ signature not verified"
 msgstr "⚠ firma non verificata"
 
-#: src/sigillum/gui/app.py:3488
+#: src/sigillum/gui/app.py:3490
 #, python-brace-format
 msgid "{cc}: {n_sign} signing CAs, {n_tsa} TSA CAs — {sig}"
 msgstr "{cc}: {n_sign} CA firmatarie, {n_tsa} CA TSA — {sig}"
 
-#: src/sigillum/gui/app.py:3511
+#: src/sigillum/gui/app.py:3513
 #, python-brace-format
 msgid "TSL import failed: {msg}"
 msgstr "Importazione TSL fallita: {msg}"
@@ -2573,3 +2571,10 @@ msgid ""
 msgstr ""
 "<small>Riquadro: <b>{w_mm:.0f} × {h_mm:.0f} mm</b> ({w_pt:.0f}×{h_pt:.0f} "
 "pt) — origin pagina (PDF): ({x:.0f}, {y:.0f})</small>"
+
+#~ msgid ""
+#~ "Installed from your distribution's packages: the update will arrive "
+#~ "through the package manager."
+#~ msgstr ""
+#~ "Installato dai pacchetti della tua distribuzione: l'aggiornamento "
+#~ "arriverà dal gestore di pacchetti."

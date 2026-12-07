@@ -10,13 +10,12 @@ the release workflow prepared — the moment the .rpm/.deb assets become
 downloadable. PyPI publishes earlier, on the tag push, so a PyPI-based check
 would send people to a release page that has nothing on it yet.
 
-**It knows how Sigillum was installed.** Telling someone who installed the
-Fedora package to go and fetch a newer one by hand is bad advice: it pushes
-them outside the package manager that is supposed to keep a signing tool
-patched. So the advice is channel-specific — on a distro package the message
-says the update will arrive through the package manager, which informs
-without misdirecting. Only a source checkout stays quiet by default, because
-its version is normally ahead of the latest release.
+**It knows how Sigillum was installed**, because the way to update differs:
+`pip install --upgrade` for one, `flatpak update` for another, and for the
+.rpm and .deb — which no distribution ships yet, so they are downloaded from
+the release page — the new package to fetch from there. Only a source
+checkout stays quiet by default, because its version is normally ahead of
+the latest release.
 
 **It sends nothing about the user.** No identifier, and no version in the
 User-Agent — GitHub only requires that the header exist. The request reveals
@@ -110,9 +109,14 @@ class UpdateInfo:
         if self.channel == "flatpak":
             return _("Update with: flatpak update io.github.piuma.sigillum")
         if self.channel == "system":
+            # Sigillum is not in any distribution's repositories yet: the
+            # .rpm and .deb are built by the release workflow and attached to
+            # the GitHub release, so `dnf upgrade` will never bring a new
+            # version and saying otherwise would leave the user waiting.
+            # Revisit this the day Sigillum ships in Fedora or Debian.
             return _(
-                "Installed from your distribution's packages: the update will "
-                "arrive through the package manager."
+                "Not in the distribution repositories yet: download the new "
+                ".rpm or .deb from the release page."
             )
         if self.channel == "source":
             return _("Running from a source checkout: git pull.")
