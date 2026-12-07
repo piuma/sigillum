@@ -199,7 +199,8 @@ sigillum detect [--json]
 sigillum config show [--json]
 sigillum config set [--cert P12 | --lib LIB --cert-id ID]
 [--tsa URL --tsa-user U --tsa-password P]
-[--image LOGO --position …]
+[--image LOGO --position …] [--update-check auto|on|off]
+sigillum version [--check] [--json]
 sigillum gui
 ```
 
@@ -265,6 +266,40 @@ sigillum detect
 Exit code: `0` success, `1` User error (incorrect argument, missing file),
 `2` Service error (TSA unreachable, network), `3` Signature verification failed
 (untrusted chain, invalid hash, etc.).
+
+## Update check
+
+Sigillum can tell you when a newer release has been published. It asks the
+GitHub releases API — never PyPI, whose version appears at tag time, before
+the packages of that release exist — at most once a day, and the request
+carries no identifier: not a machine id, not a usage counter, not even the
+running version in the `User-Agent`. Failure is silent by design: offline, a
+blocked proxy or a rate limit all mean "say nothing".
+
+What it does by default depends on how Sigillum was installed, because the
+right advice differs:
+
+| Installed from | Checks by default | Because |
+|---|---|---|
+| PyPI (`pip`) | yes | nothing else tracks updates for you |
+| Flatpak | yes | suggests `flatpak update`, which is the right command there |
+| `.rpm` / `.deb` | no | the package manager already does this; being told to install by hand is bad advice for a signing tool |
+| source checkout | no | its version is routinely *ahead* of the latest release |
+
+```bash
+sigillum version                  # installed version + channel, no network
+sigillum version --check          # ask GitHub now
+sigillum config set --update-check on    # or: auto (default), off
+```
+
+In the GUI the check runs **once at startup** — never on a timer, never
+before a signature — and a bar appears at the top of the window only if
+there is actually something newer. Settings → About shows the state and has
+a "Check now" button.
+
+`SIGILLUM_NO_UPDATE_CHECK=1` disables it entirely, whatever the
+configuration says. It exists so that packagers and administrators do not
+have to patch the source to get a program that never reaches out on its own.
 
 ## Multi-country eIDAS support
 

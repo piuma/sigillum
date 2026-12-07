@@ -60,6 +60,12 @@ certificates on each token.
 Show or modify the persistent configuration (signing device, TSA,
 visible signature).
 .TP
+.B version \fR[\fI\-\-check\fR] [\fI\-\-json\fR]
+Print the installed version and how it was installed. With
+.IR \-\-check ,
+ask GitHub whether a newer release has been published; without it, no
+connection is opened and the answer comes from the last check.
+.TP
 .B gui
 Launch the graphical interface.
 .SH COMMON OPTIONS
@@ -106,6 +112,21 @@ Password of the PKCS#12 file or of the symmetric encryption.
 .TP
 .B SIGILLUM_TSA_PASSWORD
 HTTP Basic password for the TSA.
+.TP
+.B SIGILLUM_NO_UPDATE_CHECK
+Set to any value other than
+.I 0
+to stop
+.B sigillum
+from ever contacting GitHub to look for newer releases, whatever the
+configuration says. Intended for packagers and for administrators of
+machines that must not reach out on their own.
+.TP
+.B XDG_CACHE_HOME
+Override the cache directory (default:
+.IR ~/.cache ).
+The outcome of the last release check is remembered in
+.IR ~/.cache/sigillum/update\-check.json .
 .TP
 .B XDG_CONFIG_HOME
 Override the configuration directory (default:
@@ -184,6 +205,10 @@ Bundle of the Italian qualified signer CAs (AgID TSL).
 .TP
 .I ~/.local/share/sigillum/trusted/it\-eidas\-tsa.pem
 Bundle of the Italian qualified TSA CAs.
+.TP
+.I ~/.cache/sigillum/update\-check.json
+Latest release seen, when it was last looked up and the HTTP ETag of that
+answer. Pure cache: deleting it only causes the next check to ask again.
 .SH STANDARDS
 .TP
 .B ETSI EN 319 142

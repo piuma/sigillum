@@ -503,6 +503,126 @@ class SettingsView(Gtk.Box):
         ]
         return page
 
+    # ----- Update check (About page) -----
+
+    def _build_update_section(self) -> Gtk.Widget:
+        """Status of the release check, plus the two controls it needs.
+
+        The preference is saved the moment it changes rather than joining
+        the Save/Discard machinery of the other settings: it is a one-click
+        switch, and leaving it pending behind an unsaved-changes dialog
+        would be surprising for something the user just toggled.
+        """
+        from sigillum.core.update import RELEASES_PAGE
+
+        frame = Gtk.Frame(label=_("Updates"))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_margin_start(12)
+        box.set_margin_end(12)
+        box.set_margin_top(8)
+        box.set_margin_bottom(8)
+
+        status_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self._update_status = Gtk.Label(xalign=0, wrap=True)
+        status_row.pack_start(self._update_status, True, True, 0)
+        self._update_btn = Gtk.Button.new_with_label(_("Check now"))
+        self._update_btn.connect("clicked", self._on_update_check_clicked)
+        status_row.pack_start(self._update_btn, False, False, 0)
+        box.pack_start(status_row, False, False, 0)
+
+        self._update_link = Gtk.LinkButton.new_with_label(
+            RELEASES_PAGE, _("Open the release notes"),
+        )
+        self._update_link.set_halign(Gtk.Align.START)
+        self._update_link.set_no_show_all(True)
+        box.pack_start(self._update_link, False, False, 0)
+
+        pref_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        pref_row.pack_start(
+            Gtk.Label(label=_("Check at startup:"), xalign=0), False, False, 0,
+        )
+        self._update_pref = Gtk.ComboBoxText()
+        for key, label in (
+            ("auto", _("Automatic (follows how Sigillum was installed)")),
+            ("on", _("Always")),
+            ("off", _("Never")),
+        ):
+            self._update_pref.append(key, label)
+        self._update_pref.set_active_id(load_settings().update_check)
+        self._update_pref.connect("changed", self._on_update_pref_changed)
+        pref_row.pack_start(self._update_pref, False, False, 0)
+        box.pack_start(pref_row, False, False, 0)
+
+        note = Gtk.Label(xalign=0, wrap=True)
+        note.set_markup(
+            _("<small>The check asks GitHub for the latest published release "
+              "and sends nothing about you or your documents.</small>")
+        )
+        box.pack_start(note, False, False, 0)
+
+        frame.add(box)
+        return frame
+
+    def _on_update_pref_changed(self, combo: Gtk.ComboBoxText):
+        choice = combo.get_active_id()
+        if choice not in ("auto", "on", "off"):
+            return
+        settings = load_settings()
+        if settings.update_check == choice:
+            return
+        settings.update_check = choice
+        save_settings(settings)
+        # Turning it on should show an answer, not wait for the next start.
+        if choice != "off":
+            self._parent.start_update_check(manual=True)
+        else:
+            self.set_update_info(None)
+
+    def _on_update_check_clicked(self, _button):
+        self._parent.start_update_check(manual=True)
+
+    def set_update_busy(self, busy: bool):
+        if not hasattr(self, "_update_btn"):
+            return
+        self._update_btn.set_sensitive(not busy)
+        if busy:
+            self._update_status.set_text(_("Checking for updates…"))
+
+    def set_update_info(self, info) -> None:
+        """Render the outcome of a check. *info* None means "nothing known"."""
+        if not hasattr(self, "_update_status"):
+            return
+        self._update_link.hide()
+        if info is None:
+            self._update_status.set_text(
+                _("The update check is off for this installation.")
+            )
+            return
+        if info.disabled:
+            self._update_status.set_text(
+                _("The update check is off for this installation.")
+            )
+            return
+        if info.latest is None:
+            self._update_status.set_text(
+                _("Could not determine the latest release.")
+            )
+            return
+        if info.outdated:
+            self._update_status.set_markup(
+                _("<b>Version {new} is available</b> (you have {old}).\n{hint}")
+                .format(
+                    new=GLib.markup_escape_text(info.latest),
+                    old=GLib.markup_escape_text(info.current),
+                    hint=GLib.markup_escape_text(info.upgrade_hint()),
+                )
+            )
+            self._update_link.show()
+        else:
+            self._update_status.set_text(
+                _("Sigillum is up to date (version {v}).").format(v=info.current)
+            )
+
     def _build_about_page(self) -> Gtk.Widget:
         from sigillum import __version__
 
@@ -515,6 +635,8 @@ class SettingsView(Gtk.Box):
         version = Gtk.Label(xalign=0)
         version.set_markup(_("<small>version {v}</small>").format(v=__version__))
         page.pack_start(version, False, False, 0)
+
+        page.pack_start(self._build_update_section(), False, False, 6)
 
         desc = Gtk.Label(xalign=0, wrap=True)
         desc.set_markup(
@@ -3178,13 +3300,35 @@ class SigillumWindow(Gtk.ApplicationWindow):
         switcher = _IconLabelStackSwitcher(self._stack, tabs)
         header.set_custom_title(switcher)
 
-        self.add(self._stack)
+        # An InfoBar above the stack, hidden unless a newer release exists.
+        self._update_bar = Gtk.InfoBar(message_type=Gtk.MessageType.INFO)
+        self._update_bar.set_show_close_button(True)
+        self._update_bar_label = Gtk.Label(xalign=0, wrap=True)
+        content = self._update_bar.get_content_area()
+        content.add(self._update_bar_label)
+        notes_button = self._update_bar.add_button(_("Release notes"), Gtk.ResponseType.OK)
+        self._update_bar.connect("response", self._on_update_bar_response)
+        # Show the contents now, then mark the bar itself no-show-all. The
+        # flag keeps the window's show_all() from revealing the bar at
+        # startup — but it would equally stop a later show_all() *on the bar*
+        # from reaching these children, which is why they are shown here and
+        # the bar is later revealed with a plain show().
+        content.show_all()
+        notes_button.show()
+        self._update_bar.set_no_show_all(True)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        body.pack_start(self._update_bar, False, False, 0)
+        body.pack_start(self._stack, True, True, 0)
+        self.add(body)
 
         # Schedule the at-startup auto-refresh after the window is fully
         # realised. GLib.idle_add ensures we don't block do_activate() and
         # the views are already constructed when set_tsl_busy() is called.
         self._tsl_refresh_active = False
+        self._update_check_active = False
         GLib.idle_add(self._maybe_auto_refresh_tsl)
+        GLib.idle_add(self._maybe_check_for_update)
 
     def set_active_tab(self, name: str) -> None:
         """Switch the main stack to the tab with the given name. Used by the
@@ -3218,6 +3362,77 @@ class SigillumWindow(Gtk.ApplicationWindow):
             self._verify_view.refresh_tsl_status()
         elif name == "settings":
             self._settings_view.refresh_from_settings()
+
+    # ----- Update check coordinator -----
+
+    def _maybe_check_for_update(self) -> bool:
+        """Ask once, at startup, whether a newer release exists.
+
+        At startup and nowhere else: no timer, no check before a signature,
+        nothing that turns using the program into a stream of requests. If
+        the answer is less than a day old, `check()` serves it from its
+        cache and no connection is opened at all.
+        """
+        self.start_update_check(manual=False)
+        return False  # one-shot idle source
+
+    def start_update_check(self, manual: bool = False) -> None:
+        """Run the release check in a background thread.
+
+        *manual* marks the two paths where the user asked explicitly (the
+        Settings button, switching the preference on): those skip the
+        once-a-day throttle and report "up to date" instead of staying
+        silent. The automatic path at startup says nothing unless there is
+        something to say.
+        """
+        if self._update_check_active:
+            return
+        self._update_check_active = True
+        if manual:
+            self._settings_view.set_update_busy(True)
+
+        import threading
+
+        def worker():
+            from sigillum.core.settings import load_settings as _load
+            from sigillum.core.update import check
+
+            try:
+                info = check(force=manual, settings=_load())
+            except Exception:  # noqa: BLE001 — a version check never breaks the app
+                info = None
+            GLib.idle_add(self._on_update_check_done, info, manual)
+
+        threading.Thread(target=worker, daemon=True, name="update-check").start()
+
+    def _on_update_check_done(self, info, manual: bool) -> bool:
+        self._update_check_active = False
+        self._settings_view.set_update_busy(False)
+        # The About page always shows the outcome; the banner only appears
+        # when there is actually a newer release.
+        self._settings_view.set_update_info(info)
+        if info is not None and info.outdated:
+            self._update_bar_label.set_text(
+                _("Sigillum {new} is available — you are running {old}. {hint}").format(
+                    new=info.latest, old=info.current, hint=info.upgrade_hint(),
+                )
+            )
+            self._update_bar.show()
+        elif manual:
+            # Explicit check with nothing to announce: keep the banner down,
+            # the answer is already on the About page.
+            self._update_bar.hide()
+        return False  # don't repeat the idle source
+
+    def _on_update_bar_response(self, _bar, response: int) -> None:
+        if response == Gtk.ResponseType.OK:
+            from sigillum.core.update import RELEASES_PAGE
+
+            try:
+                Gtk.show_uri_on_window(self, RELEASES_PAGE, Gdk.CURRENT_TIME)
+            except Exception:  # noqa: BLE001 — no browser is not an error worth a dialog
+                pass
+        self._update_bar.hide()
 
     # ----- TSL refresh coordinator -----
 

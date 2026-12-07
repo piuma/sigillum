@@ -21,6 +21,7 @@ from ..i18n import _
 
 
 SourceKind = Literal["file", "pkcs11"]
+UpdateCheck = Literal["auto", "on", "off"]
 
 
 # Mapping for the two cases where the locale ISO-3166 code differs from the
@@ -87,6 +88,12 @@ class Settings:
     # Visible signature preferences (PAdES only)
     signature_position: str = "bottom-right"
     signature_image: str = ""
+    # Whether to ask GitHub, at most once a day, whether a newer release
+    # exists. "auto" defers to the install channel (see core/update.py):
+    # on for pip and Flatpak, off for distro packages, whose package manager
+    # already tracks updates, and for source checkouts. "on"/"off" are the
+    # user overriding that. $SIGILLUM_NO_UPDATE_CHECK wins over all three.
+    update_check: UpdateCheck = "auto"
     # User-supplied search paths consulted *before* the built-in
     # SYSTEM_DRIVER_PATHS / USER_DRIVER_GLOBS during autodetect. Each entry
     # may be a directory (scanned recursively for `*.so*`), a glob, or an
@@ -232,6 +239,11 @@ def load_settings(path: Path | None = None) -> Settings:
         tsl_last_import=legacy_last,
         tsl_imports=tsl_imports,
         tsl_active_countries=tsl_active,
+        update_check=(
+            data.get("update_check")
+            if data.get("update_check") in ("auto", "on", "off")
+            else "auto"
+        ),
         signature_position=str(data.get("signature_position", "bottom-right")),
         signature_image=str(data.get("signature_image", "")),
         extra_pkcs11_search_paths=_parse_search_paths(
