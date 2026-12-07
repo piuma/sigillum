@@ -31,6 +31,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: ruff
+    if: >-
+      github.event_name != 'schedule' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # Pinned on purpose, like the rule set in pyproject.toml: a new ruff
+      # release can add rules to families we already select, and a build that
+      # goes red without anyone touching the code is a build people learn to
+      # ignore. Bump it deliberately.
+      - run: python -m pip install 'ruff==0.17.4'
+
+      - run: ruff check .
+
   pytest:
     name: pytest (Python ${{ matrix.python }})
     # A pull request from a branch of this same repository is already covered
