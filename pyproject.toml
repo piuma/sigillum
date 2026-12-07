@@ -40,6 +40,17 @@ dependencies = [
     "PyGObject>=3.46",
     "requests>=2.31",
     "lxml>=4.9",
+
+    # Not ours: endesive's bundled PyPDF2_annotate / email / verify modules
+    # import `attr`, `certifi` and `fontTools` without declaring any of them,
+    # so a visible PAdES signature dies on `ModuleNotFoundError: No module
+    # named 'attr'`. The .rpm and .deb have carried the same workaround since
+    # the beginning (see the Requires block in packaging/fedora/sigillum.spec)
+    # — only the PyPI install was left broken. Drop these when endesive
+    # declares them upstream.
+    "attrs",
+    "certifi",
+    "fonttools",
 ]
 
 [project.urls]

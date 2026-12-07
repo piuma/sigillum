@@ -82,13 +82,15 @@ jobs:
         # because `_cmd_gui` imports the GUI lazily. Everything selected by
         # the offline markers runs without a single GTK symbol.
         #
-        # Pillow is not a declared dependency of sigillum: the tests use it to
-        # build the images for the visible-signature cases.
+        # The rest mirrors [project.dependencies] in pyproject.toml. Pillow
+        # arrives through endesive anyway, but the tests build their own
+        # images with it, so it is named here rather than left to chance.
         run: |
           python -m pip install --upgrade pip
           python -m pip install \
             'endesive>=2.17.0,<3' 'PyKCS11>=1.5.15' 'cryptography>=42.0' \
             'asn1crypto>=1.5' 'requests>=2.31' 'lxml>=4.9' \
+            attrs certifi fonttools \
             pillow pytest
 
       - name: Run the offline suite
@@ -132,6 +134,7 @@ jobs:
           python -m pip install \
             'endesive>=2.17.0,<3' 'PyKCS11>=1.5.15' 'cryptography>=42.0' \
             'asn1crypto>=1.5' 'requests>=2.31' 'lxml>=4.9' \
+            attrs certifi fonttools \
             pillow pytest
 
       - name: Check the endpoints we ship
