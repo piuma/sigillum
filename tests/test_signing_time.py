@@ -21,12 +21,13 @@ from __future__ import annotations
 import re
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from asn1crypto import cms as asn1cms
+from fixtures import make_minimal_pdf, make_p12_from_chain, make_test_chain
 
 from sigillum.core.credentials import FileProvider
 from sigillum.core.signer import (
@@ -36,8 +37,6 @@ from sigillum.core.signer import (
     SignOptions,
     XAdESSigner,
 )
-
-from fixtures import make_minimal_pdf, make_p12_from_chain, make_test_chain
 
 
 def _credential(tmp: Path):
@@ -86,14 +85,14 @@ def test_cades_signing_time_is_utctime_and_current():
         src = tmp / "doc.txt"
         src.write_bytes(b"contenuto")
         out = tmp / "doc.txt.p7m"
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         CAdESSigner().sign(
             input_path=src,
             output_path=out,
             credential=_credential(tmp),
             options=SignOptions(level=SignatureLevel.B),
         )
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
 
         value = _signed_attrs(out)["signing_time"]
         assert value.name == "utc_time", f"expected UTCTime, got {value.name}"

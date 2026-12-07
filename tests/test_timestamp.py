@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from cryptography import x509
+from fixtures import require_working_tsa
 
 from sigillum.core.timestamp import (
     TSAConfig,
@@ -28,9 +29,6 @@ from sigillum.core.timestamp import (
     verify_tsd,
     verify_tsr,
 )
-
-
-from fixtures import require_working_tsa
 
 TSA_URL = "https://freetsa.org/tsr"
 FREETSA_CA_URL = "https://freetsa.org/files/cacert.pem"
@@ -93,7 +91,8 @@ def test_tsd_roundtrip_self_contained():
         fname, content = extract_tsd_content(tsd_path)
         assert content == original
         assert fname == "doc.txt"
-        print(f"OK TSD: ts={s.timestamp.isoformat()} fname={fname!r} content_ok={content == original}")
+        print(f"OK TSD: ts={s.timestamp.isoformat()} fname={fname!r} "
+              f"content_ok={content == original}")
 
 
 def test_tsr_detects_tampered_original():

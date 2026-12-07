@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -25,11 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from asn1crypto import cms as asn1cms
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509 import ocsp as crypto_ocsp
-from cryptography.x509.oid import NameOID
-
 from fixtures import write_fixture_files
+
 from sigillum.core.credentials import FileProvider
 from sigillum.core.lt import (
     CertificateValues,
@@ -48,8 +46,8 @@ def _build_ocsp_response(target: x509.Certificate, issuer: x509.Certificate,
         issuer=issuer,
         algorithm=hashes.SHA256(),
         cert_status=crypto_ocsp.OCSPCertStatus.GOOD,
-        this_update=datetime.now(timezone.utc) - timedelta(minutes=1),
-        next_update=datetime.now(timezone.utc) + timedelta(days=1),
+        this_update=datetime.now(UTC) - timedelta(minutes=1),
+        next_update=datetime.now(UTC) + timedelta(days=1),
         revocation_time=None,
         revocation_reason=None,
     )
@@ -62,7 +60,7 @@ def test_add_lt_attributes_embeds_certs_and_ocsp():
     """Build a real CAdES T-signed file with our test PKI, then attach LT."""
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        pdf, p12, chain_obj = write_fixture_files(tmp, password="test")
+        _pdf, p12, chain_obj = write_fixture_files(tmp, password="test")
 
         # Sign a small CAdES (B-level is enough for the LT post-processing).
         src = tmp / "doc.txt"
@@ -130,7 +128,7 @@ def test_add_lt_attributes_is_idempotent_without_inputs():
     """No certs + no OCSP → input is returned unchanged."""
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        pdf, p12, _chain = write_fixture_files(tmp, password="test")
+        _pdf, p12, _chain = write_fixture_files(tmp, password="test")
         src = tmp / "doc.txt"
         src.write_bytes(b"hello")
         out = tmp / "doc.txt.p7m"

@@ -33,12 +33,11 @@ import os
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
 from ..i18n import _
-
 
 #: How Sigillum got onto this machine. Decides both the default for the
 #: check and the advice given when an update exists.
@@ -253,7 +252,7 @@ def _parse_moment(text) -> datetime | None:
         moment = datetime.fromisoformat(text)
     except ValueError:
         return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 def fetch_latest_release(timeout: float = HTTP_TIMEOUT, etag: str = "") -> tuple[str | None, str]:
@@ -313,7 +312,7 @@ def check(
 
     channel = installed_channel()
     cache_file = cache or cache_path()
-    moment = now or datetime.now(timezone.utc)
+    moment = now or datetime.now(UTC)
 
     if not checks_enabled(settings):
         return UpdateInfo(current=__version__, channel=channel, disabled=True)

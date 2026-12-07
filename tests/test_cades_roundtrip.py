@@ -9,12 +9,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from fixtures import make_p12_from_chain, make_test_chain
+
 from sigillum.core.credentials import FileProvider
 from sigillum.core.signer import CAdESSigner, SignatureLevel, SignOptions
 from sigillum.core.verifier import CAdESVerifier
-
-from fixtures import make_test_chain, make_p12_from_chain
-
 
 SAMPLE_CONTENT = b"Contenuto di prova per la firma CAdES.\nRiga 2.\n"
 
@@ -83,7 +82,8 @@ def test_cades_verify_with_ca_in_trust_store():
 
 def test_cades_verify_detects_tampering():
     """Modificare il contenuto embedded deve invalidare la firma."""
-    from asn1crypto import cms as asn1cms, core
+    from asn1crypto import cms as asn1cms
+    from asn1crypto import core
 
     with tempfile.TemporaryDirectory() as td:
         _, p7m_path, _ = _setup(Path(td))

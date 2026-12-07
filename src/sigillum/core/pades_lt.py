@@ -26,11 +26,10 @@ Layout produced:
 """
 from __future__ import annotations
 
-import io
 import re
 import zlib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Sequence
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
@@ -213,9 +212,11 @@ def _parse_dict(blob: bytes) -> dict[str, str]:
     i = 0
     while i < len(blob) - 1:
         if blob[i:i+2] == b"<<":
-            depth += 1; i += 2
+            depth += 1
+            i += 2
         elif blob[i:i+2] == b">>":
-            depth -= 1; i += 2
+            depth -= 1
+            i += 2
             if depth == 0:
                 end = i
                 break
@@ -481,7 +482,8 @@ def _inject_dss_into_catalog(catalog_body: bytes, dss_obj_num: int) -> bytes:
     i = 0
     while i < len(text) - 1:
         if text[i:i+2] == b"<<":
-            depth += 1; i += 2
+            depth += 1
+            i += 2
         elif text[i:i+2] == b">>":
             depth -= 1
             if depth == 0:

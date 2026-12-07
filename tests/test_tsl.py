@@ -7,10 +7,10 @@ import os
 import sys
 import tempfile
 import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
-from datetime import datetime, timezone
-from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -31,16 +31,22 @@ from sigillum.core.tsl import (
     usable_national_tsls,
 )
 
-
 # Reuse a local copy if a previous test pulled it; otherwise download.
-CACHE = Path("/tmp/agid-tsl.xml")
-LOTL_CACHE = Path("/tmp/eu-lotl.xml")
+# Not a fixed name under the shared /tmp: that is a predictable path any
+# other user on the machine can pre-create, and these files decide which
+# certificates the trust-store tests consider genuine.
+_CACHE_DIR = Path(
+    os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")
+) / "sigillum-tests"
+_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+CACHE = _CACHE_DIR / "agid-tsl.xml"
+LOTL_CACHE = _CACHE_DIR / "eu-lotl.xml"
 
 
 def _load_xml() -> bytes:
     if CACHE.exists() and CACHE.stat().st_size > 100_000:
         return CACHE.read_bytes()
-    with urllib.request.urlopen(AGID_TSL_URL, timeout=30) as r:
+    with urllib.request.urlopen(AGID_TSL_URL, timeout=30) as r:  # noqa: S310
         data = r.read()
     CACHE.write_bytes(data)
     return data
@@ -49,7 +55,7 @@ def _load_xml() -> bytes:
 def _load_lotl() -> bytes:
     if LOTL_CACHE.exists() and LOTL_CACHE.stat().st_size > 100_000:
         return LOTL_CACHE.read_bytes()
-    with urllib.request.urlopen(EU_LOTL_URL, timeout=30) as r:
+    with urllib.request.urlopen(EU_LOTL_URL, timeout=30) as r:  # noqa: S310
         data = r.read()
     LOTL_CACHE.write_bytes(data)
     return data
@@ -94,7 +100,7 @@ def test_save_as_pem_roundtrip():
 def test_import_age_days():
     assert import_age_days("") is None
     assert import_age_days("not-a-date") is None
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert import_age_days(now.isoformat()) == 0
     older = (now - __import__("datetime").timedelta(days=45)).isoformat()
     assert import_age_days(older) == 45
@@ -154,7 +160,7 @@ def test_find_country_pointer():
     # Signers count matches the helper.
     signers = fetch_country_tsl_signers_from_lotl(lotl, "IT")
     assert len(signers) == len(it.signing_certs)
-    print(f"OK find_country_pointer: IT/it/ZZ behave correctly")
+    print("OK find_country_pointer: IT/it/ZZ behave correctly")
 
 
 # ---------------------------------------------------------------------------
@@ -175,10 +181,11 @@ def test_pem_paths_per_country():
 
 def test_load_active_trust_stores_dedups(tmp_path, monkeypatch):
     """Two countries sharing a cross-recognised CA must yield one entry."""
+    from datetime import datetime, timedelta
+
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
-    from datetime import datetime, timedelta, timezone
     from cryptography.x509.oid import NameOID
 
     # Build a self-signed CA we can stuff into both per-country bundles.
@@ -189,8 +196,8 @@ def test_load_active_trust_stores_dedups(tmp_path, monkeypatch):
         .subject_name(subj).issuer_name(subj)
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(datetime.now(timezone.utc) - timedelta(days=1))
-        .not_valid_after(datetime.now(timezone.utc) + timedelta(days=365))
+        .not_valid_before(datetime.now(UTC) - timedelta(days=1))
+        .not_valid_after(datetime.now(UTC) + timedelta(days=365))
         .sign(key, hashes.SHA256())
     )
 

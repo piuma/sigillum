@@ -1,4 +1,4 @@
-# Generated with flatpak-pip-generator --yaml --output python3-deps endesive>=2.17.0 PyKCS11>=1.5.15 cryptography>=42.0 asn1crypto>=1.5 requests>=2.31
+# Generated with flatpak-pip-generator --yaml --output python3-deps endesive>=2.17.0,<3 PyKCS11>=1.5.15 cryptography>=42.0 asn1crypto>=1.5 requests>=2.31
 name: python3-deps
 buildsystem: simple
 build-commands: []
@@ -7,7 +7,7 @@ modules:
     buildsystem: simple
     build-commands:
       - pip3 install --verbose --exists-action=i --no-index --find-links="file://${PWD}"
-        --prefix=${FLATPAK_DEST} "endesive>=2.17.0" --no-build-isolation
+        --prefix=${FLATPAK_DEST} "endesive>=2.17.0,<3" --no-build-isolation
     sources:
       - &id005
         type: file

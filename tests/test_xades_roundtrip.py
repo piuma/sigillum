@@ -9,12 +9,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from sigillum.core.credentials import FileProvider
-from sigillum.core.signer import SignOptions, SignatureLevel, XAdESSigner
-from sigillum.core.verifier import XAdESVerifier
-
 from fixtures import make_p12_from_chain, make_test_chain
 
+from sigillum.core.credentials import FileProvider
+from sigillum.core.signer import SignatureLevel, SignOptions, XAdESSigner
+from sigillum.core.verifier import XAdESVerifier
 
 SAMPLE_XML = b"""<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <Fattura>

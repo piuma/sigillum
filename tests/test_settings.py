@@ -30,7 +30,7 @@ def test_roundtrip_file_source():
         save_settings(
             Settings(
                 source="file",
-                file_path="/tmp/cert.p12",
+                file_path="/home/test/cert.p12",
                 tsa_url="https://freetsa.org/tsr",
                 tsa_username="aruba_user",
                 tsa_password="aruba_secret",
@@ -39,7 +39,7 @@ def test_roundtrip_file_source():
         )
         loaded = load_settings(p)
         assert loaded.source == "file"
-        assert loaded.file_path == "/tmp/cert.p12"
+        assert loaded.file_path == "/home/test/cert.p12"
         assert loaded.tsa_url == "https://freetsa.org/tsr"
         assert loaded.tsa_username == "aruba_user"
         assert loaded.tsa_password == "aruba_secret"
@@ -105,7 +105,7 @@ def test_unknown_source_value_treated_as_none():
 # Multi-country settings (phase 3+)
 # ---------------------------------------------------------------------------
 
-from sigillum.core.settings import (  # noqa: E402
+from sigillum.core.settings import (
     LOTL_COUNTRIES,
     default_country_from_locale,
 )
@@ -222,4 +222,5 @@ if __name__ == "__main__":
     test_lotl_countries_is_a_reasonable_set()
     # The monkeypatch-based tests need pytest fixtures; invoke via:
     #   pytest tests/test_settings.py
-    print("\nTutti i test settings passati (esegui `pytest tests/test_settings.py` per i test parametrici).")
+    print("\nTutti i test settings passati "
+          "(esegui `pytest tests/test_settings.py` per i test parametrici).")

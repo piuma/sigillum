@@ -21,23 +21,25 @@ References: RFC 5126 (CAdES) and ETSI TS 119 122-2.
 """
 from __future__ import annotations
 
-import urllib.parse
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
+from typing import ClassVar
 
 import requests
-from asn1crypto import cms, core, crl as asn1_crl, ocsp as asn1_ocsp, x509 as asn1_x509
+from asn1crypto import cms, core
+from asn1crypto import crl as asn1_crl
+from asn1crypto import ocsp as asn1_ocsp
+from asn1crypto import x509 as asn1_x509
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509 import (
     AuthorityInformationAccess,
     ExtensionNotFound,
 )
+from cryptography.x509 import ocsp as crypto_ocsp
+from cryptography.x509.oid import AuthorityInformationAccessOID
 
 from ..i18n import _
-from cryptography.x509.oid import AuthorityInformationAccessOID
-from cryptography.x509 import ocsp as crypto_ocsp
-
 
 # ---------------------------------------------------------------------------
 # ASN.1 definitions for the two ETSI LT unsigned attributes.
@@ -49,7 +51,7 @@ class CertificateValues(core.SequenceOf):
 
 
 class _OtherRevVals(core.Sequence):
-    _fields = [
+    _fields: ClassVar[list] = [
         ("other_rev_val_type", core.ObjectIdentifier),
         ("other_rev_vals", core.Any),
     ]
@@ -64,7 +66,7 @@ class _OcspValues(core.SequenceOf):
 
 
 class RevocationValues(core.Sequence):
-    _fields = [
+    _fields: ClassVar[list] = [
         ("crl_vals", _CrlValues, {"explicit": 0, "optional": True}),
         ("ocsp_vals", _OcspValues, {"explicit": 1, "optional": True}),
         ("other_rev_vals", _OtherRevVals, {"explicit": 2, "optional": True}),
@@ -369,7 +371,7 @@ def gather_lt_material(
     if starting_chain:
         chain = list(starting_chain)
         if chain[0].subject != leaf.subject:
-            chain = [leaf] + chain
+            chain = [leaf, *chain]
     else:
         chain = [leaf]
 

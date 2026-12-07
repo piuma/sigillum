@@ -24,14 +24,13 @@ import getpass
 import json
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from cryptography import x509
 
 from . import __version__
 from .i18n import _
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -61,8 +60,8 @@ def _read_secret(env_var: str, prompt: str, *, optional: bool = False) -> str:
         )
     try:
         return getpass.getpass(prompt)
-    except (KeyboardInterrupt, EOFError):
-        raise RuntimeError(_("input interrupted"))
+    except (KeyboardInterrupt, EOFError) as exc:
+        raise RuntimeError(_("input interrupted")) from exc
 
 
 def _load_trusted_pem(path: Path) -> list[x509.Certificate]:
@@ -70,7 +69,7 @@ def _load_trusted_pem(path: Path) -> list[x509.Certificate]:
         return []
     try:
         return list(x509.load_pem_x509_certificates(path.read_bytes()))
-    except Exception as ex:  # noqa: BLE001
+    except Exception as ex:
         raise RuntimeError(_("could not read {path}: {ex}").format(path=path, ex=ex)) from ex
 
 
@@ -181,8 +180,12 @@ def _format_for_path(path: Path) -> str:
 def _cmd_sign(args) -> int:
     from .core.settings import load_settings
     from .core.signer import (
-        CAdESSigner, PAdESSigner, SignatureLevel, SignaturePosition,
-        SignOptions, XAdESSigner,
+        CAdESSigner,
+        PAdESSigner,
+        SignatureLevel,
+        SignaturePosition,
+        SignOptions,
+        XAdESSigner,
     )
 
     settings = load_settings()
@@ -286,7 +289,9 @@ def _signer_info_to_dict(s) -> dict:
             "source": s.revocation.source,
             "revoked_at": s.revocation.revoked_at.isoformat() if s.revocation.revoked_at else None,
             "reason": s.revocation.reason,
-            "produced_at": s.revocation.produced_at.isoformat() if s.revocation.produced_at else None,
+            "produced_at": (
+                s.revocation.produced_at.isoformat() if s.revocation.produced_at else None
+            ),
             "detail": s.revocation.detail,
         },
         "revoked": s.revoked,
@@ -505,7 +510,9 @@ def _cmd_extract(args) -> int:
 
 def _cmd_encrypt(args) -> int:
     from .core.crypto import (
-        SYMMETRIC_NAMES, encrypt_asymmetric, encrypt_symmetric,
+        SYMMETRIC_NAMES,
+        encrypt_asymmetric,
+        encrypt_symmetric,
     )
     from .core.settings import load_settings
 
@@ -633,7 +640,7 @@ def _cmd_decrypt(args) -> int:
 # ---------------------------------------------------------------------------
 
 def _cmd_tsl_import(args) -> int:
-    from .core.settings import load_settings, save_settings, LOTL_COUNTRIES
+    from .core.settings import LOTL_COUNTRIES, load_settings, save_settings
     from .core.tsl import import_country_tsl
 
     settings = load_settings()
@@ -705,7 +712,10 @@ def _cmd_tsl_list(args) -> int:
 
 def _cmd_detect(args) -> int:
     from .core.detection import (
-        detect_tokens, detect_usb_tokens, find_available_drivers, suggest_driver,
+        detect_tokens,
+        detect_usb_tokens,
+        find_available_drivers,
+        suggest_driver,
     )
     from .core.settings import load_settings
 

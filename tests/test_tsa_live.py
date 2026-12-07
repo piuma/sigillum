@@ -14,12 +14,19 @@ pytestmark = pytest.mark.network
 import sys
 import tempfile
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from cryptography import x509
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from fixtures import (
+    make_minimal_pdf,
+    make_p12_from_chain,
+    make_test_chain,
+    require_working_tsa,
+)
 
 from sigillum.core.credentials import FileProvider
 from sigillum.core.signer import (
@@ -29,14 +36,6 @@ from sigillum.core.signer import (
     SignOptions,
 )
 from sigillum.core.verifier import CAdESVerifier, PAdESVerifier
-
-from fixtures import (
-    make_minimal_pdf,
-    make_p12_from_chain,
-    make_test_chain,
-    require_working_tsa,
-)
-
 
 TSA_URL = "https://freetsa.org/tsr"
 FREETSA_CA_URL = "https://freetsa.org/files/cacert.pem"
@@ -66,14 +65,14 @@ def test_pades_level_t_with_freetsa():
         pdf_path.write_bytes(make_minimal_pdf())
         signed_path = tmp / "sample-signed.pdf"
 
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         PAdESSigner().sign(
             input_path=pdf_path,
             output_path=signed_path,
             credential=cred,
             options=SignOptions(level=SignatureLevel.T, tsa_url=TSA_URL),
         )
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
 
         tsa_roots = _fetch_freetsa_ca()
         result = PAdESVerifier(
@@ -88,7 +87,7 @@ def test_pades_level_t_with_freetsa():
         assert s.timestamp.tzinfo is not None
         delta_before = (s.timestamp - before).total_seconds()
         delta_after = (after - s.timestamp).total_seconds()
-        assert -300 <= delta_before and -300 <= delta_after, (
+        assert delta_before >= -300 and delta_after >= -300, (
             f"timestamp fuori finestra: {s.timestamp} (sign window [{before}, {after}])"
         )
         assert s.timestamp_trusted is True, (
@@ -111,14 +110,14 @@ def test_cades_level_t_with_freetsa():
         src.write_bytes(b"Documento CAdES-T\n")
         p7m = tmp / "doc.txt.p7m"
 
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         CAdESSigner().sign(
             input_path=src,
             output_path=p7m,
             credential=cred,
             options=SignOptions(level=SignatureLevel.T, tsa_url=TSA_URL),
         )
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
 
         tsa_roots = _fetch_freetsa_ca()
         result = CAdESVerifier(
@@ -128,6 +127,15 @@ def test_cades_level_t_with_freetsa():
         assert s.hash_valid is True
         assert s.signature_valid is True
         assert s.timestamp is not None, "SignerInfo.timestamp non popolato"
+        # Stessa finestra del test PAdES: `before`/`after` venivano
+        # calcolati e buttati via, quindi il controllo non c'era.
+        # Tolleranza di 300 s per drift NTP e ritardo di rete.
+        assert s.timestamp.tzinfo is not None
+        delta_before = (s.timestamp - before).total_seconds()
+        delta_after = (after - s.timestamp).total_seconds()
+        assert delta_before >= -300 and delta_after >= -300, (
+            f"timestamp fuori finestra: {s.timestamp} (sign window [{before}, {after}])"
+        )
         assert s.timestamp_trusted is True, (
             f"TSA non fidata: {s.errors} (tsa_subject={s.tsa_subject!r})"
         )

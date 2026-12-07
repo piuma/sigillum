@@ -21,8 +21,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from sigillum.core.verifier import CAdESVerifier, PAdESVerifier, XAdESVerifier
 from vectors import Vector, build_corpus
+
+from sigillum.core.verifier import CAdESVerifier, PAdESVerifier, XAdESVerifier
 
 _VERIFIERS = {
     "pades": PAdESVerifier,
@@ -99,7 +100,9 @@ def test_vector_through_the_cli(vector: Vector):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
     env["LANGUAGE"] = env["LANG"] = "C"
-    process = subprocess.run(command, capture_output=True, text=True, env=env)
+    process = subprocess.run(  # noqa: S603 — command is built above from sys.executable
+        command, capture_output=True, text=True, env=env, check=False,
+    )
 
     expected_code = 0 if vector.expect.all_valid else 3
     assert process.returncode == expected_code, (

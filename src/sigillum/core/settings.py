@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
 
 from ..i18n import _
-
 
 SourceKind = Literal["file", "pkcs11"]
 UpdateCheck = Literal["auto", "on", "off"]
@@ -263,8 +263,6 @@ def save_settings(s: Settings, path: Path | None = None) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + ".tmp")
     tmp.write_text(json.dumps(asdict(s), indent=2, ensure_ascii=False), encoding="utf-8")
-    try:
+    with suppress(OSError):
         os.chmod(tmp, 0o600)
-    except OSError:
-        pass
     os.replace(tmp, p)

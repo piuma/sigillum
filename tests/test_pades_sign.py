@@ -9,10 +9,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from fixtures import write_fixture_files
+
 from sigillum.core.credentials import FileProvider
 from sigillum.core.signer import PAdESSigner, SignatureLevel, SignOptions
-
-from fixtures import write_fixture_files
 
 
 def test_sign_pdf_with_pkcs12():

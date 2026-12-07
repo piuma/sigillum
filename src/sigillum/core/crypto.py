@@ -29,14 +29,15 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal, Sequence
+from typing import Literal
 
-from asn1crypto import algos, cms, x509 as asn1_x509
+from asn1crypto import cms
+from asn1crypto import x509 as asn1_x509
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, padding, serialization
 from cryptography.hazmat.primitives.asymmetric import padding as asym_padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
 # TripleDES is being moved to a "decrepit" namespace in cryptography 48+;
 # we still expose it because the spec asks for it, but import it tolerantly.
 try:
@@ -47,7 +48,6 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from ..i18n import _
 from .credentials import SigningCredential
-
 
 # ---------------------------------------------------------------------------
 # Symmetric cipher catalog
@@ -142,17 +142,21 @@ def decrypt_symmetric(blob: bytes, password: str) -> bytes:
     if not blob.startswith(_MAGIC):
         raise ValueError(_("SIGILLUM header missing or file is not symmetric"))
     pos = len(_MAGIC)
-    version = blob[pos]; pos += 1
+    version = blob[pos]
+    pos += 1
     if version != _FORMAT_VERSION:
         raise ValueError(_("unsupported format version: {version}").format(version=version))
-    algo_len = blob[pos]; pos += 1
+    algo_len = blob[pos]
+    pos += 1
     algorithm = blob[pos:pos + algo_len].decode("ascii")
     pos += algo_len
     if algorithm not in _SYMMETRIC:
         raise ValueError(_("unknown algorithm: {algo!r}").format(algo=algorithm))
     spec = _SYMMETRIC[algorithm]
-    salt = blob[pos:pos + _SALT_SIZE]; pos += _SALT_SIZE
-    iv = blob[pos:pos + spec.block_size]; pos += spec.block_size
+    salt = blob[pos:pos + _SALT_SIZE]
+    pos += _SALT_SIZE
+    iv = blob[pos:pos + spec.block_size]
+    pos += spec.block_size
     ct = blob[pos:]
 
     key = _derive_key(password, salt, spec.key_size)
@@ -298,7 +302,9 @@ def decrypt_asymmetric(blob: bytes, credential: SigningCredential) -> bytes:
         cipher = Cipher(algorithms.TripleDES(session_key), modes.CBC(iv))
         block_bits = 64
     else:
-        raise ValueError(_("unsupported content encryption algorithm: {algo}").format(algo=algo_name))
+        raise ValueError(
+            _("unsupported content encryption algorithm: {algo}").format(algo=algo_name)
+        )
 
     dec = cipher.decryptor()
     padded = dec.update(ct) + dec.finalize()
