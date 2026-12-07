@@ -11,12 +11,10 @@ import pytest
 
 pytestmark = pytest.mark.network
 
-import socket
 import sys
 import tempfile
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -32,18 +30,10 @@ from sigillum.core.timestamp import (
 )
 
 
+from fixtures import require_working_tsa
+
 TSA_URL = "https://freetsa.org/tsr"
 FREETSA_CA_URL = "https://freetsa.org/files/cacert.pem"
-
-
-def _reachable(url: str, timeout: float = 5.0) -> bool:
-    host = urlparse(url).hostname
-    port = 443 if url.startswith("https") else 80
-    try:
-        with socket.create_connection((host, port), timeout=timeout):
-            return True
-    except OSError:
-        return False
 
 
 def _fetch_ca() -> list[x509.Certificate]:
@@ -52,9 +42,7 @@ def _fetch_ca() -> list[x509.Certificate]:
 
 
 def test_tsr_roundtrip():
-    if not _reachable(TSA_URL):
-        print("SKIP: FreeTSA non raggiungibile")
-        return
+    require_working_tsa(TSA_URL)
 
     ca = _fetch_ca()
     with tempfile.TemporaryDirectory() as td:
@@ -78,9 +66,7 @@ def test_tsr_roundtrip():
 
 
 def test_tsd_roundtrip_self_contained():
-    if not _reachable(TSA_URL):
-        print("SKIP: FreeTSA non raggiungibile")
-        return
+    require_working_tsa(TSA_URL)
 
     ca = _fetch_ca()
     with tempfile.TemporaryDirectory() as td:
@@ -111,9 +97,7 @@ def test_tsd_roundtrip_self_contained():
 
 
 def test_tsr_detects_tampered_original():
-    if not _reachable(TSA_URL):
-        print("SKIP: FreeTSA non raggiungibile")
-        return
+    require_working_tsa(TSA_URL)
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
