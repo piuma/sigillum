@@ -8,6 +8,13 @@
 #
 # Both distributions need python3-endesive, which neither ships, so each job
 # builds that package first from the packaging/ templates in this repository.
+#
+# What gets compiled differs between the two callers, and deliberately so.
+# dpkg-buildpackage always builds the working tree. The spec, instead, names
+# a GitHub archive for its own Version: with verify_tag that is the point —
+# the published .rpm must come from the published tag — but on a plain push
+# it would build the last release and ignore the commit under test, so the
+# job packs the checkout into the tarball the spec expects.
 
 name: Packages
 
@@ -80,10 +87,27 @@ jobs:
           rpmbuild -bb packaging/fedora/python-endesive.spec
           dnf install -y ~/rpmbuild/RPMS/noarch/python3-endesive-*.rpm
 
-      - name: Build sigillum RPM
+      - name: Fetch the tagged sigillum tarball
+        if: inputs.verify_tag
+        run: spectool -g -R packaging/fedora/sigillum.spec
+
+      - name: Pack this commit as the sigillum source
+        if: ${{ !inputs.verify_tag }}
+        # Source0 is the GitHub archive for v%{version}. On a release that is
+        # exactly right. On an ordinary push it is not: spectool would fetch
+        # the last *published* version and rpmbuild would compile and %check
+        # that, so the job would pass or fail on three-week-old code and say
+        # nothing about the commit under test. Build the checkout instead,
+        # under the name and prefix %forgemeta expects.
         run: |
-          spectool -g -R packaging/fedora/sigillum.spec
-          rpmbuild -bb packaging/fedora/sigillum.spec
+          git config --global --add safe.directory "$PWD"
+          VER=$(awk '/^Version:/ {print $2}' packaging/fedora/sigillum.spec)
+          git archive --format=tar.gz --prefix="sigillum-${VER}/" \
+            -o "$HOME/rpmbuild/SOURCES/sigillum-${VER}.tar.gz" HEAD
+          tar tzf "$HOME/rpmbuild/SOURCES/sigillum-${VER}.tar.gz" | head -3
+
+      - name: Build sigillum RPM
+        run: rpmbuild -bb packaging/fedora/sigillum.spec
 
       - name: Collect RPM artifacts
         run: |
