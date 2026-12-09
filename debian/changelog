@@ -1,3 +1,45 @@
+sigillum (0.2.4-1) unstable; urgency=medium
+
+  * The PyPI package could not sign at all. endesive 3.0, published on
+    2026-10-31, removed the `timestampurl` argument of `cms.sign()`, and
+    nothing in the metadata stopped pip from resolving to it, so every
+    PAdES signature raised TypeError. endesive is now capped below 3.0.
+    The .deb, .rpm and Flatpak builds pinned 2.19.3 and were never
+    affected.
+  * The PyPI package was also missing three dependencies. endesive's
+    bundled PyPDF2_annotate, email and verify modules import `attr`,
+    `certifi` and `fontTools` without declaring any of them, so a visible
+    PAdES signature died on ModuleNotFoundError. The distribution
+    packages had carried the workaround since the beginning; it is now in
+    pyproject.toml as well.
+  * New: Sigillum can tell you when a newer release has been published.
+    It asks the GitHub releases API at most once a day and links to the
+    release page; it does not try to work out how Sigillum was installed,
+    and the request carries no identifier — not a machine id, not a usage
+    counter, not even the running version in the User-Agent. Failure is
+    silent. `sigillum version --check` asks on demand,
+    `sigillum config set --update-check off` turns it off, and
+    SIGILLUM_NO_UPDATE_CHECK=1 disables it whatever the configuration
+    says.
+  * Timestamping: when a TSA refuses a request it now says why — "the
+    timestamp service refused the request", with the status text it sent
+    — instead of failing with an ASN.1 parse error on the rejection it
+    could not read as a token.
+  * Timestamping: the InfoCert preset has been replaced. That endpoint
+    has been dead since the Tinexta merger, so the preset could only
+    fail.
+  * Trust lists: fetching one over a scheme other than http/https is
+    refused. A `file://` or `ftp://` URL in a configuration would
+    otherwise have been opened.
+  * Release artefacts are signed. Every .rpm and .deb attached to a
+    GitHub release, and the SHA256SUMS file covering them, now carry a
+    Sigstore signature made by the release workflow itself — no signing
+    key exists in the repository or its secrets. The PyPI upload carries
+    PEP 740 attestations. README.md documents how to verify both.
+  * The Italian translation is complete again.
+
+ -- Danilo Abbasciano <danilo@piumalab.org>  Wed, 09 Dec 2026 12:00:00 +0100
+
 sigillum (0.2.3-1) unstable; urgency=medium
 
   * Verify: signatures are now checked for coverage. A PDF signature

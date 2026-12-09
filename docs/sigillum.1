@@ -1,6 +1,6 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
 .\" Copyright (C) 2026 Danilo Abbasciano <danilo@piumalab.org>
-.TH SIGILLUM 1 "2026-11-27" "sigillum 0.2.3" "User Commands"
+.TH SIGILLUM 1 "2026-12-09" "sigillum 0.2.4" "User Commands"
 .SH NAME
 sigillum \- digital signature, timestamping and encryption of documents (PAdES/CAdES/XAdES)
 .SH SYNOPSIS
@@ -61,10 +61,11 @@ Show or modify the persistent configuration (signing device, TSA,
 visible signature).
 .TP
 .B version \fR[\fI\-\-check\fR] [\fI\-\-json\fR]
-Print the installed version and how it was installed. With
+Print the installed version. With
 .IR \-\-check ,
-ask GitHub whether a newer release has been published; without it, no
-connection is opened and the answer comes from the last check.
+ask GitHub whether a newer release has been published and, if so, print
+the address of the release page; without it, no connection is opened and
+the answer comes from the last check.
 .TP
 .B gui
 Launch the graphical interface.

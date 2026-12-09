@@ -60,6 +60,19 @@
   </provides>
 
   <releases>
+    <release version="0.2.4" date="2026-12-09">
+      <description>
+        <p>Signing from a PyPI install was broken by endesive 3.0 and by three
+           dependencies endesive imports without declaring; both are fixed, so
+           `pip install sigillum` works again. Sigillum now tells you when a
+           newer release has been published, asking GitHub at most once a day
+           and sending no identifier of any kind. A timestamp service that
+           refuses a request now explains why instead of failing with a parse
+           error, the dead InfoCert preset has been replaced, and trust lists
+           are only fetched over http/https. Release packages are signed with
+           Sigstore and published with checksums.</p>
+      </description>
+    </release>
     <release version="0.2.3" date="2026-11-27">
       <description>
         <p>Verify now checks what a signature actually covers, so bytes
