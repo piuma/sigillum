@@ -89,9 +89,9 @@ class Settings:
     signature_position: str = "bottom-right"
     signature_image: str = ""
     # Whether to ask GitHub, at most once a day, whether a newer release
-    # exists. "auto" defers to the install channel (see core/update.py):
-    # on everywhere except a source checkout, whose version is normally
-    # ahead of the latest release. "on"/"off" are the user overriding that.
+    # exists. "auto" and "on" both mean yes; "auto" survives only because
+    # settings.json files written by earlier versions hold it, back when it
+    # meant "decide from how Sigillum was installed".
     # $SIGILLUM_NO_UPDATE_CHECK wins over all three.
     update_check: UpdateCheck = "auto"
     # User-supplied search paths consulted *before* the built-in

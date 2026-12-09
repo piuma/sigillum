@@ -960,7 +960,6 @@ def _cmd_version(args) -> int:
     if args.json:
         print(json.dumps({
             "version": info.current,
-            "channel": info.channel,
             "latest": info.latest,
             "outdated": info.outdated,
             "check_disabled": info.disabled,
@@ -969,9 +968,8 @@ def _cmd_version(args) -> int:
         return 0
 
     print(f"sigillum {info.current}")
-    print(_("Installed from:  {channel}").format(channel=info.channel_label()))
     if info.disabled:
-        # Three different reasons, and "it's off" alone would send people
+        # Two different reasons, and "it's off" alone would send people
         # looking in the wrong place for the switch.
         if os.environ.get(ENV_DISABLE, "").strip() not in ("", "0"):
             # The environment switch outranks the setting, so pointing at
@@ -979,12 +977,8 @@ def _cmd_version(args) -> int:
             # nothing while the variable is in place.
             print(_("Update check:    disabled by ${var}").format(var=ENV_DISABLE))
             return 0
-        if settings.update_check == "off":
-            why = _("turned off in the settings")
-        else:
-            why = _("off by default for this install channel")
-        print(_("Update check:    {why} — enable with "
-                "`sigillum config set --update-check on`").format(why=why))
+        print(_("Update check:    turned off in the settings — enable with "
+                "`sigillum config set --update-check on`"))
         return 0
     if info.latest is None:
         if args.check:
@@ -994,9 +988,8 @@ def _cmd_version(args) -> int:
         return 0
     if info.outdated:
         print(_("Latest release:  {version} — update available").format(version=info.latest))
-        print(info.upgrade_hint())
-        # "Release page", not "Release notes": on a distro install this is
-        # where the new package is downloaded from, not just what changed.
+        # "Release page", not "Release notes": however Sigillum was
+        # installed, this is where the new version is.
         print(_("Release page:    {url}").format(url=RELEASES_PAGE))
     else:
         print(_("Latest release:  {version} — up to date").format(version=info.latest))
@@ -1188,9 +1181,8 @@ def build_parser() -> argparse.ArgumentParser:
     ], help=_("corner preset for the visible signature"))
     cfg_set.add_argument("--update-check", dest="update_check",
                          choices=["auto", "on", "off"],
-                         help=_("check GitHub for newer releases: auto follows "
-                                "the install channel (on everywhere except a "
-                                "source checkout)"))
+                         help=_("check GitHub, at most once a day, for a newer "
+                                "release (auto and on both enable it)"))
     cfg_set.add_argument("--country", metavar="CC",
                          help=_("primary eIDAS country (e.g. IT, DE). "
                                 "Empty string clears it (fall back to $LANG)."))

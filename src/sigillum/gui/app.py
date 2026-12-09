@@ -535,7 +535,7 @@ class SettingsView(Gtk.Box):
         )
         self._update_pref = Gtk.ComboBoxText()
         for key, label in (
-            ("auto", _("Automatic (follows how Sigillum was installed)")),
+            ("auto", _("Automatic (at startup, at most once a day)")),
             ("on", _("Always")),
             ("off", _("Never")),
         ):
@@ -585,15 +585,8 @@ class SettingsView(Gtk.Box):
         if not hasattr(self, "_update_status"):
             return
         self._update_link.hide()
-        if info is None:
-            self._update_status.set_text(
-                _("The update check is off for this installation.")
-            )
-            return
-        if info.disabled:
-            self._update_status.set_text(
-                _("The update check is off for this installation.")
-            )
+        if info is None or info.disabled:
+            self._update_status.set_text(_("The update check is off."))
             return
         if info.latest is None:
             self._update_status.set_text(
@@ -601,12 +594,13 @@ class SettingsView(Gtk.Box):
             )
             return
         if info.outdated:
+            # No per-installation advice: the link below is the answer
+            # whichever way Sigillum got onto this machine.
             self._update_status.set_markup(
-                _("<b>Version {new} is available</b> (you have {old}).\n{hint}")
+                _("<b>Version {new} is available</b> (you have {old}).")
                 .format(
                     new=GLib.markup_escape_text(info.latest),
                     old=GLib.markup_escape_text(info.current),
-                    hint=GLib.markup_escape_text(info.upgrade_hint()),
                 )
             )
             self._update_link.show()
@@ -3422,9 +3416,10 @@ class SigillumWindow(Gtk.ApplicationWindow):
         # when there is actually a newer release.
         self._settings_view.set_update_info(info)
         if info is not None and info.outdated:
+            # The bar's own "Release page" button is the call to action.
             self._update_bar_label.set_text(
-                _("Sigillum {new} is available — you are running {old}. {hint}").format(
-                    new=info.latest, old=info.current, hint=info.upgrade_hint(),
+                _("Sigillum {new} is available — you are running {old}.").format(
+                    new=info.latest, old=info.current,
                 )
             )
             self._update_bar.show()

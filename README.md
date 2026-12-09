@@ -298,19 +298,14 @@ carries no identifier: not a machine id, not a usage counter, not even the
 running version in the `User-Agent`. Failure is silent by design: offline, a
 blocked proxy or a rate limit all mean "say nothing".
 
-The check runs everywhere except a source checkout, whose version is
-normally *ahead* of the latest release. What changes per channel is the
-advice, because the right way to update differs:
-
-| Installed from | Checks by default | What it tells you |
-|---|---|---|
-| PyPI (`pip`) | yes | `pip install --upgrade sigillum` |
-| Flatpak | yes | `flatpak update io.github.piuma.sigillum` |
-| `.rpm` / `.deb` | yes | to download the new package from the release page — no distribution ships Sigillum yet, so `dnf upgrade` will not bring it |
-| source checkout | no | nothing: `git pull` is up to you |
+It does not try to work out how Sigillum was installed. If a newer release
+exists it says so and links to the release page — where the notes, the
+tarball, the `.rpm` and the `.deb` all are — and leaves the update itself to
+you. A copy running *ahead* of the latest release, as a checkout between
+releases usually is, is never told to downgrade.
 
 ```bash
-sigillum version                  # installed version + channel, no network
+sigillum version                  # installed version, no network
 sigillum version --check          # ask GitHub now
 sigillum config set --update-check on    # or: auto (default), off
 ```

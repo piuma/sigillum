@@ -3,14 +3,17 @@
 """Tests for the "is this copy out of date?" check.
 
 Nothing here touches the network: `fetch_latest_release` is replaced so the
-whole decision path — throttle, cache, channel defaults, off switches — can
-be exercised offline and deterministically.
+whole decision path — throttle, cache, off switches — can be exercised
+offline and deterministically.
 
 The invariant worth protecting is asymmetry. Failing to notice a new release
-costs a missed notification; announcing one that does not exist, or nagging
-someone whose package manager handles updates, costs the user's trust in a
-tool they use to sign documents. Every uncertain case must therefore resolve
-to silence.
+costs a missed notification; announcing one that does not exist costs the
+user's trust in a tool they use to sign documents. Every uncertain case must
+therefore resolve to silence.
+
+How Sigillum was installed is deliberately not part of any of this: the
+check reports the new version and points at the release page, and that is
+the whole of it.
 """
 from __future__ import annotations
 
@@ -84,14 +87,14 @@ def test_is_newer(candidate, current, expected):
 
 
 def test_outdated_is_false_when_nothing_is_known():
-    info = upd.UpdateInfo(current="0.2.3", channel="pip")
+    info = upd.UpdateInfo(current="0.2.3")
     assert info.latest is None
     assert info.outdated is False
 
 
 def test_ahead_of_the_latest_release_is_not_outdated():
-    """A source checkout between releases must not be told to downgrade."""
-    info = upd.UpdateInfo(current="0.3.0", channel="source", latest="0.2.3")
+    """A checkout between releases must not be told to downgrade."""
+    info = upd.UpdateInfo(current="0.3.0", latest="0.2.3")
     assert info.outdated is False
 
 
@@ -108,23 +111,18 @@ def test_env_switch_unset_or_zero_does_not_disable(monkeypatch, value):
     assert upd.checks_enabled(Settings(update_check="on")) is True
 
 
-def test_preference_overrides_the_channel_default(monkeypatch):
-    monkeypatch.setattr(upd, "installed_channel", lambda: "system")
-    assert upd.checks_enabled(Settings(update_check="on")) is True
-    monkeypatch.setattr(upd, "installed_channel", lambda: "pip")
-    assert upd.checks_enabled(Settings(update_check="off")) is False
-
-
-@pytest.mark.parametrize("channel,expected", [
-    ("pip", True),
-    ("flatpak", True),
-    ("system", True),    # told about it; not told to install it by hand
-    ("unknown", True),
-    ("source", False),   # routinely ahead of the latest release
+@pytest.mark.parametrize("preference,expected", [
+    ("on", True),
+    ("auto", True),    # the default, and the value older settings.json hold
+    ("off", False),
 ])
-def test_auto_follows_the_install_channel(monkeypatch, channel, expected):
-    monkeypatch.setattr(upd, "installed_channel", lambda: channel)
-    assert upd.checks_enabled(Settings(update_check="auto")) is expected
+def test_the_preference_decides(preference, expected):
+    assert upd.checks_enabled(Settings(update_check=preference)) is expected
+
+
+def test_no_settings_at_all_still_checks():
+    """`checks_enabled` is reached with None from more than one place."""
+    assert upd.checks_enabled(None) is True
 
 
 def test_disabled_check_makes_no_request(monkeypatch, cache):
@@ -343,96 +341,21 @@ def test_fetch_sends_no_identifying_user_agent(monkeypatch):
     assert "?" not in captured["url"]
 
 
-# --- install channel -------------------------------------------------------
+# --- the install method is not consulted -----------------------------------
 #
-# Each case builds the layout it is about and asks `installed_channel` about
-# that path. Asserting on wherever the suite happens to run from would be a
-# different answer in a developer's checkout, in a venv, and in the chroot
-# the RPM build runs `%pytest` in.
+# This used to be a whole section: path heuristics for a source checkout, a
+# distro package, a venv, a --user install and a Flatpak sandbox, plus a
+# per-channel upgrade command. All of it is gone on purpose. These two tests
+# stand where it was, so a future "helpful" reintroduction has to delete an
+# assertion rather than quietly add a guess.
 
-def test_channel_detects_a_source_checkout(tmp_path):
-    repo = tmp_path / "sigilum"
-    (repo / ".git").mkdir(parents=True)
-    module = repo / "src" / "sigillum" / "core" / "update.py"
-    module.parent.mkdir(parents=True)
-    module.touch()
-    assert upd.installed_channel(module) == "source"
-
-
-@pytest.mark.parametrize("prefix", [
-    "/usr/lib/python3/dist-packages",      # Debian
-    "/usr/lib/python3.13/site-packages",   # Fedora
-    "/usr/lib64/python3.13/site-packages",
-])
-def test_channel_detects_a_distro_package(prefix):
-    path = Path(prefix) / "sigillum" / "core" / "update.py"
-    assert upd.installed_channel(path) == "system"
+def test_the_check_exposes_nothing_about_the_install_method():
+    info = upd.UpdateInfo(current="0.2.3", latest="0.2.4")
+    assert not hasattr(info, "channel")
+    assert not hasattr(info, "channel_label")
+    assert not hasattr(info, "upgrade_hint")
 
 
-def test_channel_detects_a_user_install(monkeypatch, tmp_path):
-    # Neutralise the dist-info of whatever sigillum is installed on the
-    # machine running the tests: this case is about the path heuristic.
-    monkeypatch.setattr(upd, "_recorded_installer", lambda: "")
-    monkeypatch.setenv("HOME", str(tmp_path))
-    path = tmp_path / ".local/lib/python3.13/site-packages/sigillum/core/update.py"
-    assert upd.installed_channel(path) == "pip"
-
-
-@pytest.mark.parametrize("installer,expected", [
-    ("rpm", "system"),
-    ("dpkg", "system"),
-    ("pip", "pip"),
-])
-def test_recorded_installer_decides_outside_the_usual_prefixes(
-    monkeypatch, tmp_path, installer, expected,
-):
-    """What pip or the distro wrote next to the dist-info wins over guessing."""
-    monkeypatch.setattr(upd, "_recorded_installer", lambda: installer)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    path = tmp_path / "somewhere/sigillum/core/update.py"
-    assert upd.installed_channel(path) == expected
-
-
-def test_a_checkout_without_git_is_not_mistaken_for_a_source_tree(tmp_path):
-    """An unpacked release tarball: no .git, and no claim that there is."""
-    module = tmp_path / "src" / "sigillum" / "core" / "update.py"
-    module.parent.mkdir(parents=True)
-    module.touch()
-    assert upd.installed_channel(module) != "source"
-
-
-def test_flatpak_wins_over_everything(monkeypatch, tmp_path):
-    real_exists = Path.exists
-
-    def fake_exists(self):
-        return True if str(self) == "/.flatpak-info" else real_exists(self)
-
-    monkeypatch.setattr(Path, "exists", fake_exists)
-    # Even with a .git right there, the sandbox marker decides.
-    repo = tmp_path / "repo"
-    (repo / ".git").mkdir(parents=True)
-    module = repo / "src" / "sigillum" / "core" / "update.py"
-    module.parent.mkdir(parents=True)
-    assert upd.installed_channel(module) == "flatpak"
-
-
-@pytest.mark.parametrize("channel,needle", [
-    ("pip", "pip install"),
-    ("flatpak", "flatpak update"),
-    ("system", "release page"),
-    ("source", "git pull"),
-])
-def test_upgrade_hint_matches_the_channel(channel, needle):
-    info = upd.UpdateInfo(current="0.2.3", channel=channel, latest="0.2.4")
-    assert needle in info.upgrade_hint()
-
-
-@pytest.mark.parametrize("channel", ["pip", "flatpak", "system", "source"])
-def test_channel_label_is_words_not_the_bare_key(channel):
-    """The CLI prints this; `channel` stays the machine-readable value."""
-    info = upd.UpdateInfo(current="0.2.3", channel=channel)
-    assert info.channel_label() != channel
-
-
-def test_channel_label_has_an_answer_for_an_unknown_channel():
-    assert upd.UpdateInfo(current="0.2.3", channel="unknown").channel_label()
+def test_the_module_points_at_the_release_page():
+    """The one destination offered, whatever the install method."""
+    assert upd.RELEASES_PAGE.startswith("https://github.com/piuma/sigillum/releases")
