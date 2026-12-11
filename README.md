@@ -162,6 +162,32 @@ pip install -U pip
 pip install -e .
 ```
 
+### Tests
+
+```bash
+pytest -m "not network and not hardware and not gui"   # the default suite
+```
+
+Three markers carve out the tests that depend on something other than the
+code:
+
+| Marker | Needs | Where it runs |
+|---|---|---|
+| `network` | a TSA and the EU trust lists | weekly, on a schedule |
+| `hardware` | a YubiKey or a smartcard, plus `$SIGILLUM_PIN` | by hand |
+| `gui` | PyGObject, GTK 3 and a display | its own CI job, under Xvfb |
+
+`gui` is separate from the other two because the dependency is the toolkit,
+not the outside world: PyGObject is not a runtime dependency of the package
+— `cli.py` imports the GUI lazily — so the main test job never installs it.
+`tests/test_gui.py` skips itself when `gi` is missing or no display is
+available, which keeps a bare `pytest` green everywhere but also means a
+*skipped* GUI suite looks much like a passing one. On a desktop:
+
+```bash
+pytest -m gui            # or, headless:  xvfb-run -a pytest -m gui
+```
+
 ## Startup
 
 After installation:

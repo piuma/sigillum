@@ -31,6 +31,8 @@ debian/sigillum.substvars
 # po4a + gettext compiled artifacts (regenerated at build time)
 po/build/
 docs/build/
+# `msgmerge --update` leaves the previous catalogue behind as `<lang>.po~`
+*~
 
 # flatpak-pip-generator downloaded on demand by scripts/build_flatpak.sh
 scripts/.flatpak-pip-generator

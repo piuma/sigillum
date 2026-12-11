@@ -154,6 +154,13 @@ ignore = [
 markers = [
     "network: il test richiede accesso a internet (TSA, AgID TSL)",
     "hardware: il test richiede un dispositivo hardware (YubiKey, smartcard)",
+    "gui: il test richiede PyGObject/GTK 3 e un display (anche Xvfb)",
 ]
 # In ambienti di build (Debian buildd, CI offline) escludere con:
-#   pytest -m "not network and not hardware"
+#   pytest -m "not network and not hardware and not gui"
+#
+# `gui` è separato dagli altri due perché la dipendenza non è il mondo
+# esterno ma il toolkit: PyGObject non è fra le dipendenze di runtime del
+# pacchetto (la GUI si importa pigramente) e il job pytest principale non lo
+# installa. tests/test_gui.py si auto-salta comunque se `gi` manca o se non
+# c'è un display, così `pytest` senza argomenti resta verde ovunque.

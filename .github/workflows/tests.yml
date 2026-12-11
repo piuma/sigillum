@@ -96,17 +96,75 @@ jobs:
       - name: Run the offline suite
         # tests/conftest.py puts ./src on sys.path, so no install step is
         # needed to import the package under test.
-        run: pytest -m "not network and not hardware" -v
+        #
+        # `not gui` is explicit even though tests/test_gui.py skips itself
+        # when `gi` is missing: a skipped file and a deselected one read the
+        # same in the summary, and the `gui` job below is what actually
+        # covers it. Saying so here keeps the division visible.
+        run: pytest -m "not network and not hardware and not gui" -v
 
-      - name: Smoke-test the command line
-        # cli.py is 1200 lines with no tests of its own; this at least fails
-        # on an import error or a broken argument parser. `version` without
-        # `--check` opens no connection.
+      - name: Smoke-test the installed entry point
+        # tests/test_cli.py drives `main()` in-process; this is the other
+        # half — that `python -m sigillum` resolves and starts at all.
+        # `version` without `--check` opens no connection.
         env:
           PYTHONPATH: src
         run: |
           python -m sigillum --help
           python -m sigillum version
+
+  gui:
+    name: pytest (GTK)
+    # Separate from the matrix because PyGObject is not a runtime dependency
+    # of the package — `cli.py` imports the GUI lazily, so neither `core/`
+    # nor the CLI needs a single GTK symbol, and making every Python version
+    # build the GTK stack would cost minutes per run for nothing.
+    #
+    # Here it is installed from apt rather than pip (building PyGObject from
+    # source pulls in the whole gobject-introspection toolchain) into a venv
+    # created with --system-site-packages, which is what lets `gi` and the
+    # pip-installed dependencies coexist under PEP 668. Xvfb provides the
+    # display: Gtk.init_check() fails without one and the tests skip
+    # themselves, which would turn this job green while running nothing.
+    if: >-
+      github.event_name != 'schedule' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK 3, PyGObject and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+            libcairo2-dev xvfb adwaita-icon-theme
+
+      - name: Create a venv that can see the system `gi`
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install \
+            'endesive>=2.17.0,<3' 'PyKCS11>=1.5.15' 'cryptography>=42.0' \
+            'asn1crypto>=1.5' 'requests>=2.31' 'lxml>=4.9' \
+            attrs certifi fonttools \
+            pillow pytest
+
+      - name: Check that GTK is really there
+        # Without this the suite would skip itself and the job would pass
+        # having tested nothing — the failure mode this job exists to avoid.
+        run: |
+          xvfb-run -a .venv/bin/python -c "import gi; gi.require_version('Gtk', '3.0'); from gi.repository import Gtk; assert Gtk.init_check(None)[0], 'no display under Xvfb'; print('GTK', Gtk.get_major_version(), Gtk.get_minor_version())"
+
+      - name: Run the GTK tests
+        # No session bus is set up on purpose. SigillumWindow is a
+        # GtkApplicationWindow, so GtkApplication.register() is called — but
+        # GIO falls back cleanly when there is no bus, and starting one with
+        # `dbus-run-session` instead invites whatever autostart services are
+        # installed (xdg-desktop-portal and friends) into the test run.
+        run: xvfb-run -a .venv/bin/python -m pytest -m gui -v
 
   packages:
     name: Packages

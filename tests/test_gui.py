@@ -1,0 +1,731 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Danilo Abbasciano <danilo@piumalab.org>
+"""The GTK interface, built and driven without a user.
+
+`gui/app.py` is the largest module in the tree and, until this file, the only
+one with no tests at all: every regression in it was found by someone
+clicking. These tests do not try to simulate clicking. They go after the
+three things that break silently, where a human looking at the window would
+not notice anything wrong:
+
+* **Pango markup escaping.** `set_markup` does not raise on malformed
+  markup — it logs a warning nobody reads and renders an *empty* label. A
+  signer whose error message contains `&`, or a TSA URL with a query string,
+  makes the line vanish instead of turning ugly. Several tests here assert
+  that a hostile string survives all the way to `get_text()`.
+* **The widgets ↔ `Settings` mapping.** `_collect()` and
+  `_load_into_widgets()` are the only path by which the GUI persists
+  anything, and `_collect()` has to preserve every field it does not
+  display. A field it forgets is a setting the user silently loses by
+  opening the Settings tab and pressing Save.
+* **State machines with no visible state**: the format/level radios, the tab
+  switcher's two-way sync, the dirty flag behind the unsaved-changes prompt.
+
+Marked `gui` so `pytest -m "not gui"` stays the offline, GTK-free suite that
+distro builders and the default CI job run. Nothing here touches the
+network: $XDG_* points at a temporary tree and the update check is disabled
+by environment variable, which outranks the setting.
+"""
+from __future__ import annotations
+
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+pytestmark = pytest.mark.gui
+
+gi = pytest.importorskip("gi", reason="PyGObject not installed")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+
+if not Gtk.init_check(None)[0]:  # pragma: no cover - depends on the machine
+    pytest.skip("no display: run under Xvfb to exercise the GTK layer",
+                allow_module_level=True)
+
+from fixtures import make_p12_from_chain, make_test_chain
+
+from sigillum.core.etsi import Indication
+from sigillum.core.revocation import RevocationInfo, RevocationStatus
+from sigillum.core.settings import Settings, load_settings, save_settings
+from sigillum.core.signer import (
+    CAdESSigner,
+    PAdESSigner,
+    SignatureLevel,
+    XAdESSigner,
+)
+from sigillum.core.verifier import (
+    CAdESVerifier,
+    PAdESVerifier,
+    SignerInfo,
+    XAdESVerifier,
+)
+from sigillum.gui import app
+
+NOW = datetime.now(UTC)
+
+# A string that is valid in a filename, a DN and a URL, and that Pango reads
+# as broken markup. Everything the interface interpolates must survive it.
+HOSTILE = "Rossi & <Figli>"
+
+
+# ---------------------------------------------------------------------------
+# Fixtures
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def isolated_home(tmp_path, monkeypatch):
+    for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"):
+        monkeypatch.setenv(var, str(tmp_path / var.lower()))
+    monkeypatch.setenv("SIGILLUM_NO_UPDATE_CHECK", "1")
+
+
+@pytest.fixture(autouse=True)
+def no_dialogs(monkeypatch):
+    """Record the modal dialogs instead of opening them.
+
+    `_show_error` calls `dlg.run()`, which spins a nested main loop and
+    blocks until someone clicks. A test that triggers a validation error
+    would hang the suite forever.
+    """
+    errors: list[str] = []
+    infos: list[str] = []
+    monkeypatch.setattr(app, "_show_error", lambda _p, msg: errors.append(msg))
+    monkeypatch.setattr(app, "_show_info",
+                        lambda _p, msg, title=None: infos.append(msg))
+    return {"errors": errors, "infos": infos}
+
+
+@pytest.fixture
+def window():
+    """A plain parent for the views that need one. Never shown."""
+    return Gtk.Window()
+
+
+@pytest.fixture(scope="session")
+def p12(tmp_path_factory):
+    path = tmp_path_factory.mktemp("gui-p12") / "signer.p12"
+    path.write_bytes(make_p12_from_chain(make_test_chain(), password="test"))
+    return path
+
+
+def labels(widget) -> list[str]:
+    """Every `Gtk.Label` under *widget*, as the user would read it.
+
+    `get_text()` and not `get_label()` on purpose: `get_label()` returns the
+    markup that was handed in, so it would pass even when Pango refused to
+    parse it and the user sees nothing. `get_text()` is the rendered result.
+    """
+    found: list[str] = []
+    if isinstance(widget, Gtk.Label):
+        found.append(widget.get_text())
+    if isinstance(widget, Gtk.Container):
+        for child in widget.get_children():
+            found.extend(labels(child))
+    return found
+
+
+def signer_info(**kwargs) -> SignerInfo:
+    """A signer that passes every check, so each test states only its case."""
+    defaults = dict(
+        subject="CN=Test Signer", issuer="CN=Test CA", serial="01",
+        hash_valid=True, signature_valid=True, cert_trusted=True,
+        not_before=NOW - timedelta(days=1), not_after=NOW + timedelta(days=365),
+        revocation=RevocationInfo(status=RevocationStatus.GOOD,
+                                  source="embedded-ocsp"),
+    )
+    defaults.update(kwargs)
+    return SignerInfo(**defaults)
+
+
+# ---------------------------------------------------------------------------
+# Module-level helpers: no widgets involved
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("name", "expected"), [
+    ("a.pdf", "PAdES"), ("A.PDF", "PAdES"),
+    ("a.xml", "XAdES"), ("a.p7m", "CAdES"),
+    ("a.tsr", "TSR"), ("a.tsd", "TSD"),
+    ("a.odt", "CAdES"), ("a", "CAdES"),
+])
+def test_detect_format(name, expected):
+    assert app._detect_format(Path(name)) == expected
+
+
+@pytest.mark.parametrize(("name", "fmt", "expected"), [
+    ("report.pdf", "PAdES", "report-signed.pdf"),
+    ("data.xml", "XAdES", "data-signed.xml"),
+    ("report.pdf", "CAdES", "report.pdf.p7m"),
+    ("notes.txt", "CAdES", "notes.txt.p7m"),
+])
+def test_default_output_path(name, fmt, expected):
+    assert app._default_output_path(Path(name), fmt).name == expected
+
+
+def test_default_output_path_avoids_a_double_p7m():
+    """Countersigning an already-enveloped file must not produce
+    `doc.pdf.p7m.p7m`."""
+    out = app._default_output_path(Path("doc.pdf.p7m"), "CAdES")
+    assert out.name == "doc.pdf-signed.p7m"
+
+
+@pytest.mark.parametrize(("fmt", "cls"), [
+    ("PAdES", PAdESSigner), ("XAdES", XAdESSigner), ("CAdES", CAdESSigner),
+])
+def test_build_signer(fmt, cls):
+    assert isinstance(app._build_signer(fmt), cls)
+
+
+@pytest.mark.parametrize(("fmt", "cls"), [
+    ("PAdES", PAdESVerifier), ("XAdES", XAdESVerifier), ("CAdES", CAdESVerifier),
+])
+def test_build_verifier(fmt, cls):
+    verifier = app._build_verifier(fmt, [], [], check_revocation=True)
+    assert isinstance(verifier, cls)
+
+
+def test_build_signer_and_verifier_agree_on_the_format_names():
+    """`_detect_format` produces the strings both factories consume. A name
+    only one of them knows means signing and verifying disagree about what
+    the file is."""
+    for name in ("x.pdf", "x.xml", "x.p7m", "x.bin"):
+        fmt = app._detect_format(Path(name))
+        assert app._build_signer(fmt) is not None
+        assert app._build_verifier(fmt, [], []) is not None
+
+
+def test_country_label():
+    assert app._country_label("it") == "IT — Italy"
+    assert app._country_label("ZZ") == "ZZ", "unknown codes stay bare"
+
+
+def test_every_lotl_country_has_a_label():
+    """The dropdown falls back to the bare code for anything missing here,
+    which looks like a bug to the user."""
+    from sigillum.core.settings import LOTL_COUNTRIES
+
+    missing = set(LOTL_COUNTRIES) - set(app.LOTL_COUNTRY_LABELS)
+    assert not missing, f"no display name for {sorted(missing)}"
+
+
+def test_default_pkcs11_lib_is_one_of_the_candidates():
+    assert app._default_pkcs11_lib() in app.DEFAULT_PKCS11_LIBS
+
+
+# ---------------------------------------------------------------------------
+# Pango markup escaping
+# ---------------------------------------------------------------------------
+
+def test_a_signer_error_containing_markup_still_reaches_the_user():
+    """The regression this file was written for.
+
+    `set_markup` on invalid markup logs a warning and renders an empty
+    label. The error line is the single most important thing on the panel —
+    losing it to an unescaped ampersand is worse than showing it unstyled.
+    """
+    view = app.VerifyView(Gtk.Window())
+    info = signer_info(signature_valid=False,
+                       errors=[f"chain not trusted: issuer {HOSTILE}"])
+    rendered = labels(view._render_signer(1, info))
+    assert any(HOSTILE in line for line in rendered), (
+        f"the error was swallowed by the markup parser: {rendered}"
+    )
+
+
+def test_the_device_description_may_contain_an_ampersand(window, p12, tmp_path):
+    """A certificate stored under a path like `/home/me/A & B/cert.p12`."""
+    directory = tmp_path / HOSTILE
+    directory.mkdir()
+    cert = directory / "cert.p12"
+    cert.write_bytes(p12.read_bytes())
+    save_settings(Settings(source="file", file_path=str(cert)))
+
+    view = app.SignView(window)
+    view.refresh_from_settings()
+    assert any("A & B" in line or HOSTILE in line for line in labels(view)), (
+        "the configured device vanished from the Sign tab"
+    )
+
+
+def test_a_tsa_url_with_a_query_string_survives(window):
+    """`?a=1&b=2` is a perfectly ordinary TSA URL and classic broken markup."""
+    url = "https://tsa.example.org/tsr?policy=1&alg=sha256"
+    save_settings(Settings(tsa_url=url))
+
+    mark = app.MarkView(window)
+    mark.refresh_from_settings()
+    assert any(url in line for line in labels(mark))
+
+    sign = app.SignView(window)
+    sign.refresh_from_settings()
+    for level, radio in sign._level_radios:
+        if level is SignatureLevel.T:
+            radio.set_active(True)
+    sign._refresh_level_hint()
+    assert any(url in line for line in labels(sign))
+
+
+def test_signing_a_document_through_the_gui(window, tmp_path, p12, no_dialogs):
+    """The one end-to-end pass through the Sign tab: configure a device,
+    choose a file, press Sign, read the confirmation.
+
+    The folder is named with an ampersand on purpose — the success line
+    names the output path, and that is the second place markup escaping has
+    to hold. A signature that succeeds while the interface reports nothing
+    looks, to the user, exactly like one that failed.
+    """
+    from fixtures import make_minimal_pdf
+
+    directory = tmp_path / HOSTILE
+    directory.mkdir()
+    source = directory / "document.pdf"
+    source.write_bytes(make_minimal_pdf())
+    save_settings(Settings(source="file", file_path=str(p12)))
+
+    view = app.SignView(window)
+    view.refresh_from_settings()
+    view._doc_chooser.set_filename(str(source))
+    view._sync_format_radios(source)
+    view._sign_output_name.set_text("document-signed.pdf")
+    view._secret.set_text("test")
+    view._on_sign_clicked(None)
+
+    assert not no_dialogs["errors"], no_dialogs["errors"]
+    signed = directory / "document-signed.pdf"
+    assert signed.is_file(), "the Sign button produced no file"
+    assert PAdESVerifier().verify(signed).signers, "no signature in the output"
+    assert HOSTILE in view._status.get_text(), (
+        f"the confirmation line rendered as {view._status.get_text()!r}"
+    )
+    assert view._secret.get_text() == "", "the password was left in the field"
+
+
+# ---------------------------------------------------------------------------
+# VerifyView._render_signer
+# ---------------------------------------------------------------------------
+
+def test_render_signer_shows_the_etsi_status(window):
+    view = app.VerifyView(window)
+    rendered = labels(view._render_signer(1, signer_info()))
+    assert any("ETSI EN 319 102-1" in line and "TOTAL-PASSED" in line
+               for line in rendered), rendered
+
+
+def test_render_signer_etsi_colour_matches_the_indication(window):
+    """Green, red and amber must line up with PASSED / FAILED / INDETERMINATE —
+    a panel whose colour contradicts its text is worse than no colour."""
+    view = app.VerifyView(window)
+
+    def markup_of(info) -> str:
+        frame = view._render_signer(1, info)
+        found = []
+
+        def walk(w):
+            if isinstance(w, Gtk.Label) and "ETSI" in (w.get_text() or ""):
+                found.append(w.get_label())
+            if isinstance(w, Gtk.Container):
+                for c in w.get_children():
+                    walk(c)
+
+        walk(frame)
+        assert found, "no ETSI line rendered"
+        return found[0]
+
+    colours = {
+        Indication.TOTAL_PASSED: "#2a7",
+        Indication.TOTAL_FAILED: "#c33",
+        Indication.INDETERMINATE: "#a70",
+    }
+    assert colours[Indication.TOTAL_PASSED] in markup_of(signer_info())
+    assert colours[Indication.TOTAL_FAILED] in markup_of(signer_info(hash_valid=False))
+    assert colours[Indication.INDETERMINATE] in markup_of(
+        signer_info(revocation=RevocationInfo(status=RevocationStatus.NOT_CHECKED)))
+
+
+def test_render_signer_gives_a_bare_timestamp_no_etsi_status(window):
+    """A standalone RFC 3161 token is not an AdES signature; EN 319 102-1
+    does not describe it, so it gets no status rather than a wrong one."""
+    view = app.VerifyView(window)
+    token = SignerInfo(subject="", issuer="", serial="",
+                       timestamp=NOW, tsa_subject="CN=Test TSA",
+                       timestamp_trusted=True)
+    rendered = labels(view._render_signer(1, token))
+    assert not any("ETSI" in line for line in rendered), rendered
+    assert any("Timestamp" in line for line in rendered)
+
+
+def test_render_signer_marks_an_invalid_signature(window):
+    view = app.VerifyView(window)
+    rendered = labels(view._render_signer(1, signer_info(signature_valid=False)))
+    assert any("✗" in line for line in rendered)
+    assert any("KO" in line for line in rendered)
+
+
+def test_render_coverage_flags_a_modified_pdf(window):
+    """A valid signature over part of a file is exactly the case a user must
+    not read as "signed"."""
+    from sigillum.core.pdf_coverage import Coverage
+
+    view = app.VerifyView(window)
+    coverage = Coverage(total_bytes=500, signed_bytes=100, whole_file=False)
+    assert coverage.modified is True
+    rendered = " ".join(labels(view._render_coverage(coverage)))
+    assert "⚠" in rendered or "Modified" in rendered
+
+
+def test_render_coverage_does_not_cry_wolf_over_appended_validation_data(window):
+    """A PAdES-LT tail is appended *by design*; flagging it as tampering
+    would teach the user to ignore the banner that matters."""
+    from sigillum.core.pdf_coverage import TRAILING_VALIDATION_DATA, Coverage
+
+    view = app.VerifyView(window)
+    coverage = Coverage(total_bytes=500, signed_bytes=400, whole_file=False,
+                        trailing=TRAILING_VALIDATION_DATA)
+    assert coverage.modified is False
+    rendered = " ".join(labels(view._render_coverage(coverage)))
+    assert "⚠" not in rendered
+
+
+# ---------------------------------------------------------------------------
+# SettingsView: the widgets ↔ Settings mapping
+# ---------------------------------------------------------------------------
+
+def test_collect_preserves_fields_the_view_does_not_show(window, p12):
+    """`_collect()` starts from the file on disk and overwrites only what it
+    displays. A field it forgets is one the user loses by pressing Save."""
+    save_settings(Settings(
+        source="file", file_path=str(p12),
+        country="DE", tsl_active_countries=["DE", "AT"],
+        signature_position="top-left",
+        tsl_imports={"DE": "2026-01-01T00:00:00+00:00"},
+    ))
+    view = app.SettingsView(window)
+    collected = view._collect()
+
+    assert collected is not None
+    assert collected.country == "DE"
+    assert collected.tsl_active_countries == ["DE", "AT"]
+    assert collected.signature_position == "top-left"
+    assert collected.tsl_imports == {"DE": "2026-01-01T00:00:00+00:00"}
+
+
+def test_collect_roundtrips_the_tsa_credentials(window, p12):
+    save_settings(Settings(source="file", file_path=str(p12)))
+    view = app.SettingsView(window)
+    view._tsa_url.set_text("  https://tsa.example.org/tsr  ")
+    view._tsa_username.set_text("alice")
+    view._tsa_password.set_text("s3cret")
+
+    collected = view._collect()
+    assert collected.tsa_url == "https://tsa.example.org/tsr", "URL not trimmed"
+    assert collected.tsa_username == "alice"
+    assert collected.tsa_password == "s3cret"
+
+
+def test_collect_refuses_a_file_source_with_no_file(window, no_dialogs):
+    view = app.SettingsView(window)
+    view._radio_file.set_active(True)
+    assert view._collect() is None
+    assert no_dialogs["errors"], "refused without telling the user why"
+
+
+def test_collect_refuses_a_token_with_no_driver_path(window, no_dialogs):
+    view = app.SettingsView(window)
+    view._radio_token.set_active(True)
+    view._pkcs11_lib.set_text("")
+    assert view._collect() is None
+    assert no_dialogs["errors"]
+
+
+def test_collect_keeps_the_saved_cert_id_when_the_combo_is_empty(window):
+    """Re-opening Settings without the token plugged in and pressing Save
+    must not wipe the certificate chosen last time."""
+    save_settings(Settings(source="pkcs11",
+                           pkcs11_library="/usr/lib/opensc-pkcs11.so",
+                           pkcs11_cert_id="02:abcdef",
+                           pkcs11_cert_subject="CN=Saved"))
+    view = app.SettingsView(window)
+    collected = view._collect()
+    assert collected is not None
+    assert collected.pkcs11_cert_id == "02:abcdef"
+
+
+def test_switching_to_a_token_clears_the_file_path(window, tmp_path):
+    """The two sources are exclusive; a leftover path makes `describe()` and
+    the signing code disagree about which device is active."""
+    save_settings(Settings(source="file", file_path=str(tmp_path / "old.p12")))
+    view = app.SettingsView(window)
+    view._radio_token.set_active(True)
+    view._pkcs11_lib.set_text("/usr/lib/opensc-pkcs11.so")
+    view._token_cert_ids = ["02:abcdef"]
+    view._token_cert_subjects = ["CN=Token"]
+    view._token_cert_combo.append_text("CN=Token  [02:abcdef]")
+    view._token_cert_combo.set_active(0)
+
+    collected = view._collect()
+    assert collected.source == "pkcs11"
+    assert collected.file_path == ""
+
+
+def test_load_into_widgets_clears_the_dirty_flag(window, p12):
+    """Programmatic widget changes fire the same signals as typing. Without
+    the reset, every tab switch would pop the unsaved-changes dialog."""
+    save_settings(Settings(source="file", file_path=str(p12)))
+    view = app.SettingsView(window)
+    view._mark_dirty()
+    assert view._dirty is True
+
+    view.refresh_from_settings()
+    assert view._dirty is False
+
+
+def test_user_edits_set_the_dirty_flag(window):
+    view = app.SettingsView(window)
+    assert view._dirty is False
+    view._tsa_url.set_text("https://tsa.example.org/tsr")
+    assert view._dirty is True, "editing the TSA URL left the view looking clean"
+
+
+def test_confirm_leave_is_silent_when_nothing_changed(window):
+    view = app.SettingsView(window)
+    assert view.confirm_leave() is True
+
+
+def test_save_writes_the_settings_file(window, p12):
+    view = app.SettingsView(window)
+    view._radio_file.set_active(True)
+    view._cert_chooser.set_filename(str(p12))
+    view._tsa_url.set_text("https://tsa.example.org/tsr")
+    view._on_save_clicked(None)
+
+    assert view._dirty is False
+    reloaded = load_settings()
+    assert reloaded.source == "file"
+    assert reloaded.file_path == str(p12)
+    assert reloaded.tsa_url == "https://tsa.example.org/tsr"
+
+
+# ---------------------------------------------------------------------------
+# SignView: format and level
+# ---------------------------------------------------------------------------
+
+def test_format_radios_follow_the_chosen_document(window):
+    view = app.SignView(window)
+
+    view._sync_format_radios(Path("report.pdf"))
+    assert view._selected_signature_format() == "PAdES"
+    assert view._fmt_pades.get_sensitive() is True
+    assert view._fmt_xades.get_sensitive() is False
+
+    view._sync_format_radios(Path("data.xml"))
+    assert view._selected_signature_format() == "XAdES"
+
+    view._sync_format_radios(Path("archive.zip"))
+    assert view._selected_signature_format() == "CAdES"
+    assert view._fmt_pades.get_sensitive() is False
+
+
+def test_cades_is_always_available(window):
+    """Any file can be enveloped in a .p7m, including a PDF and an XML."""
+    view = app.SignView(window)
+    for name in ("report.pdf", "data.xml", "archive.zip"):
+        view._sync_format_radios(Path(name))
+        assert view._fmt_cades.get_sensitive() is True
+
+
+def test_the_visible_signature_is_pades_only(window):
+    """CAdES and XAdES have no page to draw on. Leaving the checkbox ticked
+    would promise a stamp that never appears."""
+    view = app.SignView(window)
+    view._sync_visible_sensitivity("PAdES")
+    view._visible_checkbox.set_active(True)
+
+    view._sync_visible_sensitivity("CAdES")
+    assert view._visible_checkbox.get_sensitive() is False
+    assert view._visible_checkbox.get_active() is False
+
+
+def test_selected_signature_level(window):
+    view = app.SignView(window)
+    for level, radio in view._level_radios:
+        radio.set_active(True)
+        assert view._selected_signature_level() is level
+
+
+def test_level_hint_warns_when_t_has_no_tsa(window):
+    """T and LT both need a TSA. Saying so before the user presses Sign is
+    the difference between a hint and a failure dialog."""
+    save_settings(Settings())
+    view = app.SignView(window)
+    view.refresh_from_settings()
+    for level, radio in view._level_radios:
+        if level is SignatureLevel.T:
+            radio.set_active(True)
+    view._refresh_level_hint()
+    assert "TSA" in view._tsa_hint.get_text()
+
+
+def test_sign_button_is_disabled_without_a_device(window):
+    save_settings(Settings())
+    view = app.SignView(window)
+    view.refresh_from_settings()
+    assert view._sign_button.get_sensitive() is False
+
+
+def test_sign_button_is_enabled_once_a_device_is_configured(window, p12):
+    save_settings(Settings(source="file", file_path=str(p12)))
+    view = app.SignView(window)
+    view.refresh_from_settings()
+    assert view._sign_button.get_sensitive() is True
+
+
+# ---------------------------------------------------------------------------
+# CryptView
+# ---------------------------------------------------------------------------
+
+def test_crypt_view_builds_in_both_modes(window):
+    assert app.CryptView(window, mode="encrypt")._is_encrypt() is True
+    assert app.CryptView(window, mode="decrypt")._is_encrypt() is False
+
+
+def test_encrypt_default_extension_follows_the_mode(window):
+    view = app.CryptView(window, mode="encrypt")
+    assert view._default_ext() in (".enc", ".p7e")
+
+
+def test_decrypt_hint_names_the_detected_format(window, p12):
+    save_settings(Settings(source="file", file_path=str(p12)))
+    view = app.CryptView(window, mode="decrypt")
+    view._dec_format = "symmetric"
+    view._refresh_decrypt_layout(load_settings())
+    assert "password" in view._dec_format_hint.get_text().lower()
+
+    view._dec_format = "asymmetric"
+    view._refresh_decrypt_layout(load_settings())
+    assert view._dec_format_hint.get_text(), "the asymmetric hint rendered empty"
+
+
+# ---------------------------------------------------------------------------
+# Window and tab switcher
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope="session")
+def application():
+    """One registered `Gtk.Application` for the whole file.
+
+    Session-scoped because registering a second one under the same id fails
+    on the session bus with "an object is already exported".
+    """
+    instance = Gtk.Application(application_id="org.piumalab.SigillumTest")
+    instance.register()
+    return instance
+
+
+@pytest.fixture
+def main_window(application):
+    """The real window, with all six tabs built.
+
+    The idle sources the constructor schedules (TSL refresh, update check)
+    never run: no main loop is started in these tests, which is also what
+    keeps them offline.
+    """
+    win = app.SigillumWindow(application)
+    # A Stack reports no visible child until its children are shown; the
+    # window itself is never mapped.
+    win._stack.show_all()
+    yield win
+    win.destroy()
+
+
+def test_the_window_builds_every_tab(main_window):
+    names = {main_window._stack.get_child_by_name(n) is not None
+             for n in ("sign", "verify", "mark", "encrypt", "decrypt", "settings")}
+    assert names == {True}
+
+
+def test_set_active_tab(main_window):
+    for name in ("verify", "mark", "encrypt", "decrypt", "settings", "sign"):
+        main_window.set_active_tab(name)
+        assert main_window._stack.get_visible_child_name() == name
+
+
+def test_the_switcher_follows_the_stack(main_window):
+    """Ctrl+1…6 drive the Stack directly; the toggle buttons in the header
+    have to follow or the highlight points at the wrong tab."""
+    switcher = main_window.get_titlebar().get_custom_title()
+    main_window.set_active_tab("encrypt")
+    active = {name for name, btn in switcher._buttons.items() if btn.get_active()}
+    assert active == {"encrypt"}
+
+
+def test_the_stack_follows_the_switcher(main_window):
+    """And the other way round, without the two bouncing off each other."""
+    switcher = main_window.get_titlebar().get_custom_title()
+    switcher._buttons["verify"].set_active(True)
+    assert main_window._stack.get_visible_child_name() == "verify"
+
+
+def test_leaving_settings_with_no_changes_does_not_prompt(main_window):
+    """`confirm_leave` would otherwise call `dlg.run()` and hang the suite —
+    which is exactly what a user would experience as a spurious prompt."""
+    main_window.set_active_tab("settings")
+    main_window.set_active_tab("sign")
+    assert main_window._stack.get_visible_child_name() == "sign"
+
+
+def test_leaving_settings_with_unsaved_changes_can_be_cancelled(main_window,
+                                                                monkeypatch):
+    monkeypatch.setattr(main_window._settings_view, "confirm_leave", lambda: False)
+    main_window.set_active_tab("settings")
+    main_window._settings_view._mark_dirty()
+    main_window.set_active_tab("sign")
+    assert main_window._stack.get_visible_child_name() == "settings", (
+        "cancelling the prompt did not keep the user on Settings"
+    )
+
+
+def test_a_cancelled_leave_does_not_re_prompt(main_window, monkeypatch):
+    """Restoring the Stack fires `notify::visible-child` again. Without the
+    `_reverting_tab` guard the dialog would reappear immediately."""
+    calls = []
+
+    def confirm():
+        calls.append(1)
+        return False
+
+    monkeypatch.setattr(main_window._settings_view, "confirm_leave", confirm)
+    main_window.set_active_tab("settings")
+    main_window.set_active_tab("sign")
+    assert calls == [1], f"the prompt ran {len(calls)} times"
+
+
+# ---------------------------------------------------------------------------
+# Update banner
+# ---------------------------------------------------------------------------
+
+def test_update_banner_stays_down_when_up_to_date(main_window):
+    from sigillum.core.update import UpdateInfo
+
+    main_window._on_update_check_done(UpdateInfo(current="1.0.0", latest="1.0.0"),
+                                      manual=True)
+    assert main_window._update_bar.get_visible() is False
+
+
+def test_update_banner_announces_a_newer_release(main_window):
+    from sigillum.core.update import UpdateInfo
+
+    main_window._on_update_check_done(UpdateInfo(current="1.0.0", latest="9.9.9"),
+                                      manual=False)
+    assert main_window._update_bar.get_visible() is True
+    text = main_window._update_bar_label.get_text()
+    assert "9.9.9" in text and "1.0.0" in text
+
+
+def test_a_failed_update_check_says_nothing(main_window):
+    """`check()` returning None means the network failed. A banner about a
+    failed version check is noise in the middle of signing a document."""
+    main_window._on_update_check_done(None, manual=False)
+    assert main_window._update_bar.get_visible() is False

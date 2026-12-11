@@ -9,6 +9,14 @@ settings and only prompts for the password/PIN at sign time.
 
 Backend calls run synchronously: PDF/CMS work is fast enough that an async
 layer isn't worth the complexity yet.
+
+Anything interpolated into Pango markup — `set_markup`, the `markup=`
+argument of `_wrap_label` — goes through `GLib.markup_escape_text` first
+unless it is a literal of ours. Pango does not raise on malformed markup: it
+logs a warning and leaves the label *empty*. A file path containing `&`, a
+TSA URL with a query string or an error message quoting a DN would therefore
+delete the very line the user needs to read. `tests/test_gui.py` has the
+regression tests.
 """
 from __future__ import annotations
 
@@ -1076,7 +1084,8 @@ class SettingsView(Gtk.Box):
         self._detect_status.set_markup(
             _("<span foreground='#2a7'>✓ Detected</span> <b>{label}</b> — "
               "{n} certificate(s)").format(
-                label=picked.library_label, n=len(picked.certificates)
+                label=GLib.markup_escape_text(picked.library_label),
+                n=len(picked.certificates),
             )
         )
 
@@ -1541,7 +1550,8 @@ class SettingsView(Gtk.Box):
             return
         self._dirty = False
         self._device_status.set_markup(
-            _("<span foreground='#2a7'>✓ Saved</span>: {value}").format(value=s.describe())
+            _("<span foreground='#2a7'>✓ Saved</span>: {value}").format(
+                value=GLib.markup_escape_text(s.describe()))
         )
 
     # ----- load/save plumbing -----
@@ -1832,7 +1842,8 @@ class SignView(Gtk.Box):
         self._current_settings = load_settings()
         s = self._current_settings
         if s.is_configured():
-            self._device_label.set_markup(_("<b>Device:</b> {value}").format(value=s.describe()))
+            self._device_label.set_markup(_("<b>Device:</b> {value}").format(
+                value=GLib.markup_escape_text(s.describe())))
             self._sign_button.set_sensitive(True)
             self._secret.set_sensitive(True)
             self._secret_label.set_text(_("PIN:") if s.source == "pkcs11" else _("Password:"))
@@ -1898,7 +1909,7 @@ class SignView(Gtk.Box):
             if has_tsa:
                 self._tsa_hint.set_markup(
                     _("<small>Timestamp via TSA: <tt>{url}</tt></small>").format(
-                        url=self._current_settings.tsa_url)
+                        url=GLib.markup_escape_text(self._current_settings.tsa_url))
                 )
             else:
                 self._tsa_hint.set_markup(
@@ -1913,7 +1924,7 @@ class SignView(Gtk.Box):
                       "TSA: <tt>{url}</tt>. "
                       "Requires a network connection at signing time "
                       "(AIA + OCSP fetch).</small>").format(
-                        url=self._current_settings.tsa_url)
+                        url=GLib.markup_escape_text(self._current_settings.tsa_url))
                 )
             else:
                 self._tsa_hint.set_markup(
@@ -2143,7 +2154,8 @@ class SignView(Gtk.Box):
                 provider.close()
 
         self._status.set_markup(
-            _("<span foreground='#2a7'>✓ Signed</span>: {path}").format(path=out_path)
+            _("<span foreground='#2a7'>✓ Signed</span>: {path}").format(
+                path=GLib.markup_escape_text(str(out_path)))
         )
         # Clear secret so it isn't reused unintentionally.
         self._secret.set_text("")
@@ -2223,7 +2235,7 @@ class MarkView(Gtk.Box):
             auth = _(" (with credentials)") if s.tsa_username and s.tsa_password else ""
             self._tsa_label.set_markup(
                 _("<small><b>TSA configured:</b> {url}{auth}</small>").format(
-                    url=s.tsa_url, auth=auth)
+                    url=GLib.markup_escape_text(s.tsa_url), auth=auth)
             )
             self._mark_button.set_sensitive(True)
         else:
@@ -2278,7 +2290,8 @@ class MarkView(Gtk.Box):
         self._mark_button.set_sensitive(True)
         if ok:
             self._status.set_markup(
-                _("<span foreground='#2a7'>✓ Timestamp saved</span>: {msg}").format(msg=message)
+                _("<span foreground='#2a7'>✓ Timestamp saved</span>: {msg}").format(
+                    msg=GLib.markup_escape_text(message))
             )
         else:
             self._status.set_text("")
@@ -2527,7 +2540,8 @@ class CryptView(Gtk.Box):
                 )
             else:
                 self._asym_dev_hint.set_markup(
-                    _("<small>Will encrypt to: <b>{value}</b></small>").format(value=s.describe())
+                    _("<small>Will encrypt to: <b>{value}</b></small>").format(
+                        value=GLib.markup_escape_text(s.describe()))
                 )
         else:
             self._asym_dev_hint.set_visible(False)
@@ -2551,7 +2565,12 @@ class CryptView(Gtk.Box):
             )
             self._dec_secret_label.set_text(_("Password:"))
         elif self._dec_format == "asymmetric":
-            who = s.describe() if s.is_configured() else _("<i>(no device)</i>")
+            # The fallback is markup on purpose; the device description is
+            # not — it carries a file path or a certificate subject.
+            who = (
+                GLib.markup_escape_text(s.describe()) if s.is_configured()
+                else _("<i>(no device)</i>")
+            )
             self._dec_format_hint.set_markup(
                 _("<small>Detected format: <b>asymmetric encryption</b> "
                   "(will decrypt with {who})</small>").format(who=who)
@@ -2611,7 +2630,8 @@ class CryptView(Gtk.Box):
             return
 
         self._status.set_markup(
-            _("<span foreground='#2a7'>✓ Encrypted</span>: {path}").format(path=out)
+            _("<span foreground='#2a7'>✓ Encrypted</span>: {path}").format(
+                path=GLib.markup_escape_text(str(out)))
         )
 
     def _resolve_recipient_cert(self):
@@ -2716,7 +2736,8 @@ class CryptView(Gtk.Box):
                     provider.close()
 
         self._status.set_markup(
-            _("<span foreground='#2a7'>✓ Decrypted</span>: {path}").format(path=out)
+            _("<span foreground='#2a7'>✓ Decrypted</span>: {path}").format(
+                path=GLib.markup_escape_text(str(out)))
         )
 
     def _open_device_credential(self, secret: str):
@@ -3217,7 +3238,9 @@ class VerifyView(Gtk.Box):
 
         for err in info.errors:
             box.pack_start(
-                _wrap_label(markup=f"<span foreground='#c33'>{err}</span>"),
+                _wrap_label(markup=(
+                    f"<span foreground='#c33'>{GLib.markup_escape_text(err)}</span>"
+                )),
                 False, False, 0,
             )
 
