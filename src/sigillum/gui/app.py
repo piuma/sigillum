@@ -3152,6 +3152,37 @@ class VerifyView(Gtk.Box):
         )
         box.pack_start(_wrap_label(text=flags), False, False, 0)
 
+        # The same result in ETSI EN 319 102-1 terms, next to Sigillum's own
+        # verdict rather than instead of it: the two answer different
+        # questions and can legitimately differ (see core/etsi.py). Skipped
+        # for a standalone RFC 3161 token, which is not an AdES signature —
+        # same test as `kind` above.
+        if info.subject or not info.timestamp:
+            from sigillum.core.etsi import Indication, status_for_signer
+
+            status = status_for_signer(info)
+            etsi_color = {
+                Indication.TOTAL_PASSED: "#2a7",
+                Indication.TOTAL_FAILED: "#c33",
+                Indication.INDETERMINATE: "#a70",
+            }[status.indication]
+            box.pack_start(
+                _wrap_label(markup=_(
+                    "ETSI EN 319 102-1: <span foreground='{color}'>{label}</span>"
+                ).format(
+                    color=etsi_color,
+                    label=GLib.markup_escape_text(status.label()),
+                )),
+                False, False, 0,
+            )
+            if status.reason:
+                box.pack_start(
+                    _wrap_label(markup=(
+                        f"<small>{GLib.markup_escape_text(status.reason)}</small>"
+                    )),
+                    False, False, 0,
+                )
+
         revocation = getattr(info, "revocation", None)
         if revocation is not None and revocation.status.value != "not-checked":
             revoked = revocation.status.value == "revoked"

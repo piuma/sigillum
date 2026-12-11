@@ -80,6 +80,12 @@ class Expect:
     coverage_whole_file: bool | None = None
     coverage_modified: bool | None = None
     document_errors: bool | None = None    # errors on the result, not per-signer
+    #: Document-level ETSI EN 319 102-1 status, written as
+    #: "INDETERMINATE/TRY_LATER" or "TOTAL-PASSED". This is the same evidence
+    #: as `all_valid` read with the standard's question in mind, so the two
+    #: are asserted side by side: where they disagree, the disagreement is
+    #: itself the thing worth pinning down (see src/sigillum/core/etsi.py).
+    etsi: str | None = None
 
 
 @dataclass
@@ -205,6 +211,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=True, hash_valid=True, signature_valid=True,
             cert_trusted=True, coverage_whole_file=True, revocation="not-checked",
+            etsi="INDETERMINATE/TRY_LATER",
         ),
     ))
 
@@ -222,6 +229,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=False, signature_valid=True,
             cert_trusted=True, coverage_whole_file=True,
+            etsi="TOTAL-FAILED/HASH_FAILURE",
         ),
     ))
 
@@ -234,6 +242,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=False, coverage_whole_file=True,
+            etsi="INDETERMINATE/NO_CERTIFICATE_CHAIN_FOUND",
         ),
     ))
 
@@ -247,6 +256,7 @@ def build_corpus(root: Path) -> Corpus:
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=True, coverage_whole_file=False,
             coverage_modified=True, document_errors=True,
+            etsi="INDETERMINATE/SIG_CONSTRAINTS_FAILURE",
         ),
     ))
 
@@ -266,6 +276,7 @@ def build_corpus(root: Path) -> Corpus:
             cert_trusted=True, revocation="good", revoked=False,
             coverage_whole_file=False, coverage_modified=False,
             document_errors=False,
+            etsi="TOTAL-PASSED",
         ),
     ))
 
@@ -288,6 +299,7 @@ def build_corpus(root: Path) -> Corpus:
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=True, revocation="revoked", revoked=True,
             coverage_modified=False,
+            etsi="TOTAL-FAILED/REVOKED",
         ),
     ))
 
@@ -300,6 +312,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=True, coverage_modified=True, document_errors=True,
+            etsi="INDETERMINATE/SIG_CONSTRAINTS_FAILURE",
         ),
     ))
 
@@ -320,6 +333,7 @@ def build_corpus(root: Path) -> Corpus:
             # Not revoked, but not vouched for either: unavailable, never good.
             all_valid=True, cert_trusted=True,
             revocation="unavailable", revoked=False,
+            etsi="INDETERMINATE/TRY_LATER",
         ),
     ))
 
@@ -334,6 +348,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=True, signers=2, hash_valid=True, signature_valid=True,
             cert_trusted=True, coverage_whole_file=True, document_errors=False,
+            etsi="INDETERMINATE/TRY_LATER",
         ),
     ))
 
@@ -342,7 +357,8 @@ def build_corpus(root: Path) -> Corpus:
         description="a PDF carrying no signature at all",
         fmt="pades",
         path=emit("010-pades-unsigned", "document.pdf", make_minimal_pdf()),
-        expect=Expect(all_valid=False, signers=0),
+        expect=Expect(all_valid=False, signers=0,
+                       etsi="TOTAL-FAILED/FORMAT_FAILURE"),
     ))
 
     # --- CAdES ------------------------------------------------------------
@@ -361,6 +377,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=True, hash_valid=True, signature_valid=True,
             cert_trusted=True, revocation="not-checked",
+            etsi="INDETERMINATE/TRY_LATER",
         ),
     ))
 
@@ -376,6 +393,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=False, signature_valid=True,
             cert_trusted=True,
+            etsi="TOTAL-FAILED/HASH_FAILURE",
         ),
     ))
 
@@ -388,6 +406,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=False,
+            etsi="INDETERMINATE/NO_CERTIFICATE_CHAIN_FOUND",
         ),
     ))
 
@@ -409,6 +428,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=True, revocation="revoked", revoked=True,
+            etsi="TOTAL-FAILED/REVOKED",
         ),
     ))
 
@@ -428,6 +448,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=True, hash_valid=True, signature_valid=True,
             cert_trusted=True,
+            etsi="INDETERMINATE/TRY_LATER",
         ),
     ))
 
@@ -441,6 +462,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=False, signature_valid=True,
             cert_trusted=True,
+            etsi="TOTAL-FAILED/HASH_FAILURE",
         ),
     ))
 
@@ -453,6 +475,7 @@ def build_corpus(root: Path) -> Corpus:
         expect=Expect(
             all_valid=False, hash_valid=True, signature_valid=True,
             cert_trusted=False,
+            etsi="INDETERMINATE/NO_CERTIFICATE_CHAIN_FOUND",
         ),
     ))
 

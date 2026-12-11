@@ -273,11 +273,19 @@ def _cmd_sign(args) -> int:
 # `verify` subcommand
 # ---------------------------------------------------------------------------
 
-def _signer_info_to_dict(s) -> dict:
-    return {
+def _signer_info_to_dict(s, *, etsi: bool = False) -> dict:
+    """Serialise one signer. *etsi* adds the EN 319 102-1 status.
+
+    Off by default because the same `SignerInfo` is used for a bare RFC 3161
+    token, where the AdES validation process does not apply (see
+    `_cmd_verify`).
+    """
+    payload = {
         "subject": s.subject,
         "issuer": s.issuer,
         "serial": s.serial,
+        "not_before": s.not_before.isoformat() if s.not_before else None,
+        "not_after": s.not_after.isoformat() if s.not_after else None,
         "hash_valid": s.hash_valid,
         "signature_valid": s.signature_valid,
         "cert_trusted": s.cert_trusted,
@@ -298,6 +306,11 @@ def _signer_info_to_dict(s) -> dict:
         "valid": s.valid,
         "errors": list(s.errors),
     }
+    if etsi:
+        from .core.etsi import status_for_signer
+
+        payload["etsi"] = status_for_signer(s).to_dict()
+    return payload
 
 
 def _cmd_verify(args) -> int:
@@ -346,13 +359,26 @@ def _cmd_verify(args) -> int:
     except Exception as ex:  # noqa: BLE001
         return _err(_("verification failed: {ex}").format(ex=ex), code=2)
 
+    # EN 319 102-1 describes the validation of an AdES signature. A bare
+    # RFC 3161 token is not one: it has its own procedure and none of
+    # Table 6's sub-indications apply to it, so it gets no ETSI status
+    # rather than a plausible-looking wrong one.
+    ades = fmt in ("pades", "cades", "xades")
+
     payload = {
         "file": str(path),
         "format": fmt,
         "all_valid": result.all_valid,
-        "signers": [_signer_info_to_dict(s) for s in result.signers],
+        "signers": [_signer_info_to_dict(s, etsi=ades) for s in result.signers],
         "errors": list(result.errors),
     }
+    if ades:
+        from .core.etsi import status_for_document
+
+        # The same facts in the standard's terms. `all_valid` answers "may I
+        # act on this?"; this answers "what would any other European
+        # validator call it?". They can differ — see core/etsi.py.
+        payload["etsi"] = status_for_document(result).to_dict()
     coverage = getattr(result, "coverage", None)
     if coverage is not None:
         payload["coverage"] = {
@@ -388,8 +414,10 @@ def _print_verify_human(payload: dict) -> None:
         for e in payload["errors"]:
             print(f"  ! {e}")
     if not payload["signers"]:
+        # Falls through to the verdict rather than returning: "no signer
+        # found" is a reason, not a verdict, and a `verify` that prints no
+        # Overall line leaves the reader to infer one.
         print(_("  No signer found."))
-        return
     for i, s in enumerate(payload["signers"], 1):
         print()
         print(_("Signer #{n}").format(n=i))
@@ -406,6 +434,8 @@ def _print_verify_human(payload: dict) -> None:
         if revocation.get("status", "not-checked") != "not-checked":
             print(_("  Revocation:  {state}").format(
                 state=_describe_revocation(revocation)))
+        if s.get("etsi"):
+            print(_("  ETSI status: {label}").format(label=_etsi_label(s["etsi"])))
         if s["timestamp"]:
             ts_state = _("trusted") if s["timestamp_trusted"] else _("not trusted")
             print(_("  Timestamp:   {ts} (TSA {state})").format(
@@ -417,6 +447,25 @@ def _print_verify_human(payload: dict) -> None:
     print()
     print(_("Overall: {state}").format(
         state=_("VALID") if payload["all_valid"] else _("INVALID")))
+    etsi = payload.get("etsi")
+    if etsi:
+        print(_("ETSI EN 319 102-1: {label}").format(label=_etsi_label(etsi)))
+        if etsi.get("reason"):
+            print(f"  {etsi['reason']}")
+        if etsi.get("can_change_later"):
+            # Table 7 of the standard: this particular INDETERMINATE is the
+            # kind that more material would settle. Saying so is the
+            # difference between "go and fetch it" and "give up".
+            print(_("  This may change with more validation material "
+                    "or at a later time."))
+
+
+def _etsi_label(etsi: dict) -> str:
+    """`TOTAL-PASSED`, or `INDETERMINATE (TRY_LATER)`. Never translated:
+    these are the standard's own tokens and the point is that they match
+    what another validator prints."""
+    sub = etsi.get("sub_indication")
+    return f"{etsi['indication']} ({sub})" if sub else str(etsi["indication"])
 
 
 def _describe_revocation(revocation: dict) -> str:

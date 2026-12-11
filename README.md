@@ -289,6 +289,46 @@ Exit code: `0` success, `1` User error (incorrect argument, missing file),
 `2` Service error (TSA unreachable, network), `3` Signature verification failed
 (untrusted chain, invalid hash, etc.).
 
+## Validation status (ETSI EN 319 102-1)
+
+`sigillum verify` prints two verdicts, and they answer different questions.
+
+`Overall: VALID` is Sigillum's own: may you act on this document? It drives
+the exit code and the GUI badge.
+
+`ETSI EN 319 102-1:` is the same evidence in the vocabulary every other
+European validator speaks — a *main status indication* (`TOTAL-PASSED`,
+`TOTAL-FAILED`, `INDETERMINATE`) with a *sub-indication* naming the reason.
+It is what lets you compare a result with the EU DSS or a national validator
+instead of translating a boolean by hand. Both appear in `--json` as
+`all_valid` and `etsi`.
+
+```
+Overall: VALID
+ETSI EN 319 102-1: INDETERMINATE (TRY_LATER)
+  no revocation information: the signature carries none and none was fetched
+  (use --check-revocation)
+  This may change with more validation material or at a later time.
+```
+
+That example is not a contradiction, it is the point. Nothing is known to be
+wrong with the signature, so Sigillum accepts it; but nobody checked whether
+the certificate had been revoked, and the standard does not call a signature
+validated on checks that were never run. The two verdicts may differ only in
+that direction — a `TOTAL-PASSED` on a signature Sigillum rejects would be a
+bug, and the test suite asserts it cannot happen.
+
+The mapping follows **ETSI EN 319 102-1 V1.4.1 (2024-06)**, Table 6 — the
+edition referenced by Commission Implementing Regulation (EU) 2025/1945.
+`can_change_later` in the JSON comes from Table 7 of the same document and
+tells you whether fetching more material would settle an `INDETERMINATE`.
+
+Signature policies, algorithm expiry, timestamp ordering and CA revocation
+are rows of Table 6 that Sigillum has no data for; it never returns those
+sub-indications rather than guessing at them. Standalone `.tsr`/`.tsd`
+timestamps get no ETSI status at all: they are not AdES signatures and this
+process does not describe them.
+
 ## Update check
 
 Sigillum can tell you when a newer release has been published. It asks the

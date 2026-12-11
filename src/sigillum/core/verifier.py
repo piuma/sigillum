@@ -211,6 +211,15 @@ class SignerInfo:
     subject: str = ""
     issuer: str = ""
     serial: str = ""
+    #: Validity window of the signing certificate. Not used by `valid` —
+    #: `_verify_cert_chain` deliberately checks issuance, not dates, because
+    #: a certificate that has since expired signed perfectly good documents
+    #: while it was alive. It is recorded so that `core.etsi` can tell
+    #: EXPIRED (proven, with a trusted timestamp) from OUT_OF_BOUNDS_NO_POE
+    #: (expired now, nobody can say when it signed), which is a distinction
+    #: ETSI EN 319 102-1 makes and a boolean cannot.
+    not_before: datetime | None = None
+    not_after: datetime | None = None
     signing_time: datetime | None = None
     timestamp: datetime | None = None
     tsa_subject: str = ""
@@ -263,6 +272,22 @@ def _as_utc(value: datetime) -> datetime:
     revocation accessors hand back naive UTC.
     """
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+def _record_signer_cert(info: SignerInfo, cert: x509.Certificate) -> None:
+    """Copy the identifying fields of the signing certificate onto *info*.
+
+    One function for all three formats: PAdES, CAdES and XAdES each find the
+    leaf differently, but what gets recorded from it must not drift apart —
+    a field populated for two formats out of three is a bug that only shows
+    up in whichever one nobody tested.
+    """
+    info.subject = cert.subject.rfc4514_string()
+    info.issuer = cert.issuer.rfc4514_string()
+    info.serial = format(cert.serial_number, "x")
+    # `not_valid_before_utc` needs cryptography >= 42, which pyproject pins.
+    info.not_before = cert.not_valid_before_utc
+    info.not_after = cert.not_valid_after_utc
 
 
 @dataclass
@@ -493,9 +518,7 @@ class PAdESVerifier(Verifier):
                     # in _verify_timestamp).
                     (signed_data, tspdata, _signed, cert, othercerts,
                      _hash_ok, _sig_ok) = decomposed
-                    info.subject = cert.subject.rfc4514_string()
-                    info.issuer = cert.issuer.rfc4514_string()
-                    info.serial = format(cert.serial_number, "x")
+                    _record_signer_cert(info, cert)
                     info.cert_trusted = _verify_cert_chain(
                         cert, list(othercerts or []), self.trusted_certs,
                     )
@@ -630,9 +653,7 @@ class CAdESVerifier(Verifier):
             for cc in all_certs:
                 if cc.serial_number == serial and leaf_cert is None:
                     leaf_cert = cc
-                    info.subject = cc.subject.rfc4514_string()
-                    info.issuer = cc.issuer.rfc4514_string()
-                    info.serial = format(cc.serial_number, "x")
+                    _record_signer_cert(info, cc)
                 else:
                     other_certs.append(cc)
         except Exception as ex:  # noqa: BLE001
@@ -745,9 +766,7 @@ class XAdESVerifier(Verifier):
                 chain.append(load_der_x509_certificate(der))
             leaf = chain[0]
             intermediates = chain[1:]
-            info.subject = leaf.subject.rfc4514_string()
-            info.issuer = leaf.issuer.rfc4514_string()
-            info.serial = format(leaf.serial_number, "x")
+            _record_signer_cert(info, leaf)
         except Exception as ex:  # noqa: BLE001
             info.errors.append(_("XML signature not readable: {ex}").format(ex=ex))
             return info

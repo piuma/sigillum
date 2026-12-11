@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from vectors import Vector, build_corpus
 
+from sigillum.core.etsi import Indication, status_for_document
 from sigillum.core.verifier import CAdESVerifier, PAdESVerifier, XAdESVerifier
 
 _VERIFIERS = {
@@ -56,6 +57,12 @@ def test_vector(vector: Vector):
     if expect.document_errors is not None:
         assert bool(result.errors) is expect.document_errors, (
             f"{why} — document errors: {result.errors}")
+
+    if expect.etsi is not None:
+        status = status_for_document(result)
+        label = status.label().replace(" (", "/").rstrip(")")
+        assert label == expect.etsi, (
+            f"{why} — ETSI EN 319 102-1 status: {status.reason}")
 
     coverage = result.coverage
     if expect.coverage_whole_file is not None:
@@ -116,6 +123,12 @@ def test_vector_through_the_cli(vector: Vector):
         assert "MODIFIED AFTER SIGNING" in process.stdout, (
             f"{vector.why} — the CLI must say the file was modified\n"
             f"{process.stdout}")
+    if vector.expect.etsi is not None:
+        indication, _, sub = vector.expect.etsi.partition("/")
+        expected = f"{indication} ({sub})" if sub else indication
+        assert f"ETSI EN 319 102-1: {expected}" in process.stdout, (
+            f"{vector.why} — the CLI must print the ETSI status\n"
+            f"{process.stdout}")
 
 
 def test_every_signer_matches_the_verdict():
@@ -124,6 +137,31 @@ def test_every_signer_matches_the_verdict():
     result = verify(vector)
     assert len(result.signers) == 2
     assert all(s.valid for s in result.signers)
+
+
+@pytest.mark.parametrize("vector", CORPUS.vectors, ids=lambda v: v.vid)
+def test_etsi_is_never_more_permissive_than_the_boolean(vector: Vector):
+    """TOTAL-PASSED must imply `all_valid`, and the asymmetry is the point.
+
+    The two verdicts are allowed to disagree in exactly one direction: ETSI
+    may say INDETERMINATE where Sigillum says valid, because "nothing is
+    known to be wrong" and "everything required has been checked" are
+    different claims. The reverse — the standard blessing a signature
+    Sigillum refuses — would mean one of the two is reading the evidence
+    wrong, and a user shown both would have no way to tell which.
+    """
+    result = verify(vector)
+    status = status_for_document(result)
+    if status.indication is Indication.TOTAL_PASSED:
+        assert result.all_valid, (
+            f"{vector.why} — TOTAL-PASSED on a signature Sigillum rejects: "
+            f"errors={result.errors}")
+
+
+def test_the_corpus_reaches_all_three_indications():
+    """A mapping that only ever emits one answer is not a mapping."""
+    seen = {status_for_document(verify(v)).indication for v in CORPUS.vectors}
+    assert seen == set(Indication), f"indications never produced: {set(Indication) - seen}"
 
 
 def test_corpus_covers_every_format():

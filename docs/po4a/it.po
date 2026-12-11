@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.2.4\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-09 11:11+0100\n"
+"POT-Creation-Date: 2026-12-11 10:31+0100\n"
 "PO-Revision-Date: 2026-05-22 10:57+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -128,32 +128,41 @@ msgid "B<verify >I<FILE> [I<--original FILE>] [I<--trusted CA.pem>] [I<--json>]"
 msgstr "B<verify >I<FILE> [I<--original FILE>] [I<--trusted CA.pem>] [I<--json>]"
 
 #. type: Plain text
-#: sigillum.1:41
+#: sigillum.1:45
 msgid ""
-"Verify a signature or a timestamp. For .tsr files I<--original> is required."
+"Verify a signature or a timestamp. For .tsr files I<--original> is required. "
+"For the three signature formats the report ends with two verdicts: "
+"Sigillum's own, which drives the exit code, and the status indication of "
+"ETSI EN 319 102-1 with its sub-indication, which is what other European "
+"validators report. They answer different questions and may differ; see the "
+"section VALIDATION STATUS below."
 msgstr ""
-"Verifica una firma o una marca temporale. Per i file .tsr serve I<--"
-"original>."
+"Verifica una firma o una marca temporale. Per i file .tsr è richiesto I<--"
+"original>. Per i tre formati di firma il rapporto si chiude con due "
+"verdetti: quello di Sigillum, che determina il codice di uscita, e "
+"l'indicazione di stato di ETSI EN 319 102-1 con la sua sotto-indicazione, "
+"che è ciò che riportano gli altri validatori europei. Rispondono a domande "
+"diverse e possono divergere; vedi la sezione STATO DI VALIDAZIONE più avanti."
 
 #. type: TP
-#: sigillum.1:41
+#: sigillum.1:45
 #, no-wrap
 msgid "B<timestamp >I<FILE> [I<--format tsr|tsd>]"
 msgstr "B<timestamp >I<FILE> [I<--format tsr|tsd>]"
 
 #. type: Plain text
-#: sigillum.1:44
+#: sigillum.1:48
 msgid "Timestamp a file via RFC 3161."
 msgstr "Marca temporalmente un file via RFC 3161."
 
 #. type: TP
-#: sigillum.1:44
+#: sigillum.1:48
 #, no-wrap
 msgid "B<encrypt >I<FILE> [I<--mode sym|asym>] [I<--algo NAME>] [I<--recipient CERT>]"
 msgstr "B<encrypt >I<FILE> [I<--mode sym|asym>] [I<--algo NAME>] [I<--recipient CERT>]"
 
 #. type: Plain text
-#: sigillum.1:48
+#: sigillum.1:52
 msgid ""
 "Encrypt the file. Either symmetric mode (AES-256 default) or asymmetric (CMS "
 "EnvelopedData against a certificate)."
@@ -162,35 +171,35 @@ msgstr ""
 "EnvelopedData verso un certificato)."
 
 #. type: TP
-#: sigillum.1:48
+#: sigillum.1:52
 #, no-wrap
 msgid "B<decrypt >I<FILE>"
 msgstr "B<decrypt >I<FILE>"
 
 #. type: Plain text
-#: sigillum.1:51
+#: sigillum.1:55
 msgid "Decrypt the file. The format (SIGILLUM or CMS) is auto-detected."
 msgstr "Decifra il file. Il formato (SIGILLUM o CMS) è auto-rilevato."
 
 #. type: TP
-#: sigillum.1:51
+#: sigillum.1:55
 #, no-wrap
 msgid "B<tsl-import>"
 msgstr "B<tsl-import>"
 
 #. type: Plain text
-#: sigillum.1:54
+#: sigillum.1:58
 msgid "Download the AgID Trust List into local PEM bundles."
 msgstr "Scarica la Trust List AgID nei bundle PEM locali."
 
 #. type: TP
-#: sigillum.1:54
+#: sigillum.1:58
 #, no-wrap
 msgid "B<detect>"
 msgstr "B<detect>"
 
 #. type: Plain text
-#: sigillum.1:58
+#: sigillum.1:62
 msgid ""
 "List the available PKCS#11 drivers, the detected USB tokens and the "
 "certificates on each token."
@@ -199,13 +208,13 @@ msgstr ""
 "ciascun token."
 
 #. type: TP
-#: sigillum.1:58
+#: sigillum.1:62
 #, no-wrap
 msgid "B<config show >|B< config set >[I<options>]"
 msgstr "B<config show >|B< config set >[I<opzioni>]"
 
 #. type: Plain text
-#: sigillum.1:62
+#: sigillum.1:66
 msgid ""
 "Show or modify the persistent configuration (signing device, TSA, visible "
 "signature)."
@@ -214,13 +223,13 @@ msgstr ""
 "firma visibile)."
 
 #. type: TP
-#: sigillum.1:62
+#: sigillum.1:66
 #, no-wrap
 msgid "B<version >[I<--check>] [I<--json>]"
 msgstr "B<version >[I<--check>] [I<--json>]"
 
 #. type: Plain text
-#: sigillum.1:69
+#: sigillum.1:73
 msgid ""
 "Print the installed version. With I<--check>, ask GitHub whether a newer "
 "release has been published and, if so, print the address of the release "
@@ -233,58 +242,58 @@ msgstr ""
 "controllo."
 
 #. type: TP
-#: sigillum.1:69
+#: sigillum.1:73
 #, no-wrap
 msgid "B<gui>"
 msgstr "B<gui>"
 
 #. type: Plain text
-#: sigillum.1:72
+#: sigillum.1:76
 msgid "Launch the graphical interface."
 msgstr "Avvia l'interfaccia grafica."
 
 #. type: SH
-#: sigillum.1:72
+#: sigillum.1:76
 #, no-wrap
 msgid "COMMON OPTIONS"
 msgstr "OPZIONI COMUNI"
 
 #. type: TP
-#: sigillum.1:73
+#: sigillum.1:77
 #, no-wrap
 msgid "B<-h, --help>"
 msgstr "B<-h, --help>"
 
 #. type: Plain text
-#: sigillum.1:76
+#: sigillum.1:80
 msgid "Print the help message."
 msgstr "Stampa il messaggio di aiuto."
 
 #. type: TP
-#: sigillum.1:76
+#: sigillum.1:80
 #, no-wrap
 msgid "B<-V, --version>"
 msgstr "B<-V, --version>"
 
 #. type: Plain text
-#: sigillum.1:79
+#: sigillum.1:83
 msgid "Print the version."
 msgstr "Stampa la versione."
 
 #. type: SH
-#: sigillum.1:79
+#: sigillum.1:83
 #, no-wrap
 msgid "SIGN OPTIONS"
 msgstr "OPZIONI DI SIGN"
 
 #. type: TP
-#: sigillum.1:80
+#: sigillum.1:84
 #, no-wrap
 msgid "B<--level>I< { B | T | LT }>"
 msgstr "B<--level>I< { B | T | LT }>"
 
 #. type: Plain text
-#: sigillum.1:84
+#: sigillum.1:88
 msgid ""
 "Signature level. B = basic, T = with timestamp, LT = long-term (with "
 "embedded chain and revocation data). Default: B."
@@ -293,24 +302,24 @@ msgstr ""
 "e dati di revoca embeddati). Default: B."
 
 #. type: TP
-#: sigillum.1:84
+#: sigillum.1:88
 #, no-wrap
 msgid "B<--cert>I< FILE>"
 msgstr "B<--cert>I< FILE>"
 
 #. type: Plain text
-#: sigillum.1:87
+#: sigillum.1:91
 msgid "Use the given PKCS#12 (.p12/.pfx) or PEM file."
 msgstr "Usa il file PKCS#12 (.p12/.pfx) o PEM indicato."
 
 #. type: TP
-#: sigillum.1:87
+#: sigillum.1:91
 #, no-wrap
 msgid "B<--lib>I< PATH >B<--cert-id>I< ID>"
 msgstr "B<--lib>I< PATH >B<--cert-id>I< ID>"
 
 #. type: Plain text
-#: sigillum.1:93
+#: sigillum.1:97
 msgid ""
 "Use the given PKCS#11 token. See B<sigillum detect> for the value of I<ID>."
 msgstr ""
@@ -318,24 +327,24 @@ msgstr ""
 "I<ID>."
 
 #. type: TP
-#: sigillum.1:93
+#: sigillum.1:97
 #, no-wrap
 msgid "B<--tsa>I< URL>"
 msgstr "B<--tsa>I< URL>"
 
 #. type: Plain text
-#: sigillum.1:96
+#: sigillum.1:100
 msgid "URL of the Time-Stamp Authority."
 msgstr "URL dell'autorità di marcatura temporale."
 
 #. type: TP
-#: sigillum.1:96
+#: sigillum.1:100
 #, no-wrap
 msgid "B<--visible>"
 msgstr "B<--visible>"
 
 #. type: Plain text
-#: sigillum.1:104
+#: sigillum.1:108
 msgid ""
 "PAdES: draw a visible signature on the PDF (optional logo via I<--image>, "
 "position via I<--position> or I<--box>)."
@@ -344,53 +353,53 @@ msgstr ""
 "posizione via I<--position> o I<--box>)."
 
 #. type: SH
-#: sigillum.1:104
+#: sigillum.1:108
 #, no-wrap
 msgid "ENVIRONMENT"
 msgstr "AMBIENTE"
 
 #. type: TP
-#: sigillum.1:105
+#: sigillum.1:109
 #, no-wrap
 msgid "B<SIGILLUM_PIN>"
 msgstr "B<SIGILLUM_PIN>"
 
 #. type: Plain text
-#: sigillum.1:110
+#: sigillum.1:114
 msgid ""
 "PIN of the PKCS#11 token. If unset, B<sigillum> asks for it on the terminal."
 msgstr "PIN del token PKCS#11. Se assente, B<sigillum> lo chiede da terminale."
 
 #. type: TP
-#: sigillum.1:110
+#: sigillum.1:114
 #, no-wrap
 msgid "B<SIGILLUM_PASSWORD>"
 msgstr "B<SIGILLUM_PASSWORD>"
 
 #. type: Plain text
-#: sigillum.1:113
+#: sigillum.1:117
 msgid "Password of the PKCS#12 file or of the symmetric encryption."
 msgstr "Password del file PKCS#12 o della cifratura simmetrica."
 
 #. type: TP
-#: sigillum.1:113
+#: sigillum.1:117
 #, no-wrap
 msgid "B<SIGILLUM_TSA_PASSWORD>"
 msgstr "B<SIGILLUM_TSA_PASSWORD>"
 
 #. type: Plain text
-#: sigillum.1:116
+#: sigillum.1:120
 msgid "HTTP Basic password for the TSA."
 msgstr "Password HTTP Basic per la TSA."
 
 #. type: TP
-#: sigillum.1:116
+#: sigillum.1:120
 #, no-wrap
 msgid "B<SIGILLUM_NO_UPDATE_CHECK>"
 msgstr "B<SIGILLUM_NO_UPDATE_CHECK>"
 
 #. type: Plain text
-#: sigillum.1:125
+#: sigillum.1:129
 msgid ""
 "Set to any value other than I<0> to stop B<sigillum> from ever contacting "
 "GitHub to look for newer releases, whatever the configuration says. Intended "
@@ -403,13 +412,13 @@ msgstr ""
 "contattare l'esterno di propria iniziativa."
 
 #. type: TP
-#: sigillum.1:125
+#: sigillum.1:129
 #, no-wrap
 msgid "B<XDG_CACHE_HOME>"
 msgstr "B<XDG_CACHE_HOME>"
 
 #. type: Plain text
-#: sigillum.1:131
+#: sigillum.1:135
 msgid ""
 "Override the cache directory (default: I<~/.cache>).  The outcome of the "
 "last release check is remembered in I<~/.cache/sigillum/update-check.json>."
@@ -419,13 +428,13 @@ msgstr ""
 "update-check.json>."
 
 #. type: TP
-#: sigillum.1:131
+#: sigillum.1:135
 #, no-wrap
 msgid "B<XDG_CONFIG_HOME>"
 msgstr "B<XDG_CONFIG_HOME>"
 
 #. type: Plain text
-#: sigillum.1:138
+#: sigillum.1:142
 msgid ""
 "Override the configuration directory (default: I<~/.config>).  The "
 "configuration lives in I<~/.config/sigillum/settings.json> with permissions "
@@ -435,13 +444,13 @@ msgstr ""
 "configurazione è in I<~/.config/sigillum/settings.json> con permessi 0600."
 
 #. type: TP
-#: sigillum.1:138
+#: sigillum.1:142
 #, no-wrap
 msgid "B<XDG_DATA_HOME>"
 msgstr "B<XDG_DATA_HOME>"
 
 #. type: Plain text
-#: sigillum.1:144
+#: sigillum.1:148
 msgid ""
 "Override the data directory (default: I<~/.local/share>).  The PEM bundles "
 "for the AgID Trust List are in I<~/.local/share/sigillum/trusted/>."
@@ -450,18 +459,18 @@ msgstr ""
 "della Trust List AgID sono in I<~/.local/share/sigillum/trusted/>."
 
 #. type: SH
-#: sigillum.1:144
+#: sigillum.1:148
 #, no-wrap
 msgid "EXAMPLES"
 msgstr "ESEMPI"
 
 #. type: Plain text
-#: sigillum.1:146
+#: sigillum.1:150
 msgid "Sign a PDF at level T against FreeTSA:"
 msgstr "Firma un PDF a livello T verso FreeTSA:"
 
 #. type: Plain text
-#: sigillum.1:152
+#: sigillum.1:156
 #, no-wrap
 msgid ""
 "SIGILLUM_PASSWORD=secret sigillum sign document.pdf \\e\n"
@@ -473,7 +482,7 @@ msgstr ""
 "    --tsa https://freetsa.org/tsr\n"
 
 #. type: Plain text
-#: sigillum.1:157
+#: sigillum.1:161
 msgid ""
 "Sign a PDF with a YubiKey, applying a visible signature on the bottom-right "
 "corner:"
@@ -482,7 +491,7 @@ msgstr ""
 "basso a destra:"
 
 #. type: Plain text
-#: sigillum.1:164
+#: sigillum.1:168
 #, no-wrap
 msgid ""
 "SIGILLUM_PIN=123456 sigillum sign report.pdf \\e\n"
@@ -496,64 +505,64 @@ msgstr ""
 "    --visible --position bottom-right --image logo.png\n"
 
 #. type: Plain text
-#: sigillum.1:168
+#: sigillum.1:172
 msgid "Verify a signed file with JSON output:"
 msgstr "Verifica un file firmato con output JSON:"
 
 #. type: Plain text
-#: sigillum.1:172
+#: sigillum.1:176
 #, no-wrap
 msgid "sigillum verify document.signed.pdf --json\n"
 msgstr "sigillum verify documento.signed.pdf --json\n"
 
 #. type: Plain text
-#: sigillum.1:176
+#: sigillum.1:180
 msgid "Encrypt symmetrically with AES-256:"
 msgstr "Cifra simmetricamente con AES-256:"
 
 #. type: Plain text
-#: sigillum.1:180
+#: sigillum.1:184
 #, no-wrap
 msgid "SIGILLUM_PASSWORD=pwd sigillum encrypt secret.txt\n"
 msgstr "SIGILLUM_PASSWORD=pwd sigillum encrypt segreto.txt\n"
 
 #. type: SH
-#: sigillum.1:182
+#: sigillum.1:186
 #, no-wrap
 msgid "EXIT STATUS"
 msgstr "STATO DI USCITA"
 
 #. type: TP
-#: sigillum.1:183
+#: sigillum.1:187
 #, no-wrap
 msgid "B<0>"
 msgstr "B<0>"
 
 #. type: Plain text
-#: sigillum.1:186
+#: sigillum.1:190
 msgid "success."
 msgstr "successo."
 
 #. type: TP
-#: sigillum.1:186
+#: sigillum.1:190
 #, no-wrap
 msgid "B<1>"
 msgstr "B<1>"
 
 #. type: Plain text
-#: sigillum.1:189
+#: sigillum.1:193
 msgid "user error (wrong argument, missing file, missing configuration)."
 msgstr ""
 "errore utente (argomento errato, file mancante, configurazione assente)."
 
 #. type: TP
-#: sigillum.1:189
+#: sigillum.1:193
 #, no-wrap
 msgid "B<2>"
 msgstr "B<2>"
 
 #. type: Plain text
-#: sigillum.1:192
+#: sigillum.1:196
 msgid ""
 "external-service error (TSA unreachable, network error, signing failed)."
 msgstr ""
@@ -561,43 +570,43 @@ msgstr ""
 "fallita)."
 
 #. type: TP
-#: sigillum.1:192
+#: sigillum.1:196
 #, no-wrap
 msgid "B<3>"
 msgstr "B<3>"
 
 #. type: Plain text
-#: sigillum.1:195
+#: sigillum.1:199
 msgid ""
 "signature verification did not succeed (invalid signature or untrusted "
 "chain)."
 msgstr "verifica firma non riuscita (firma o catena non valida)."
 
 #. type: TP
-#: sigillum.1:195
+#: sigillum.1:199
 #, no-wrap
 msgid "B<130>"
 msgstr "B<130>"
 
 #. type: Plain text
-#: sigillum.1:198
+#: sigillum.1:202
 msgid "interrupted by SIGINT."
 msgstr "interrotto da SIGINT."
 
 #. type: SH
-#: sigillum.1:198
+#: sigillum.1:202
 #, no-wrap
 msgid "FILES"
 msgstr "FILE"
 
 #. type: TP
-#: sigillum.1:199
+#: sigillum.1:203
 #, no-wrap
 msgid "I<~/.config/sigillum/settings.json>"
 msgstr "I<~/.config/sigillum/settings.json>"
 
 #. type: Plain text
-#: sigillum.1:203
+#: sigillum.1:207
 msgid ""
 "Persistent configuration (signing device, TSA, visible signature).  "
 "Permissions 0600 because it may contain the HTTP Basic password of the TSA."
@@ -606,35 +615,35 @@ msgstr ""
 "Permessi 0600 perché può contenere la password HTTP Basic della TSA."
 
 #. type: TP
-#: sigillum.1:203
+#: sigillum.1:207
 #, no-wrap
 msgid "I<~/.local/share/sigillum/trusted/it-eidas-signing.pem>"
 msgstr "I<~/.local/share/sigillum/trusted/it-eidas-signing.pem>"
 
 #. type: Plain text
-#: sigillum.1:206
+#: sigillum.1:210
 msgid "Bundle of the Italian qualified signer CAs (AgID TSL)."
 msgstr "Bundle delle CA dei firmatari qualificati italiani (TSL AgID)."
 
 #. type: TP
-#: sigillum.1:206
+#: sigillum.1:210
 #, no-wrap
 msgid "I<~/.local/share/sigillum/trusted/it-eidas-tsa.pem>"
 msgstr "I<~/.local/share/sigillum/trusted/it-eidas-tsa.pem>"
 
 #. type: Plain text
-#: sigillum.1:209
+#: sigillum.1:213
 msgid "Bundle of the Italian qualified TSA CAs."
 msgstr "Bundle delle CA delle TSA qualificate italiane."
 
 #. type: TP
-#: sigillum.1:209
+#: sigillum.1:213
 #, no-wrap
 msgid "I<~/.cache/sigillum/update-check.json>"
 msgstr "I<~/.cache/sigillum/update-check.json>"
 
 #. type: Plain text
-#: sigillum.1:213
+#: sigillum.1:217
 msgid ""
 "Latest release seen, when it was last looked up and the HTTP ETag of that "
 "answer. Pure cache: deleting it only causes the next check to ask again."
@@ -644,130 +653,231 @@ msgstr ""
 "controllo chieda di nuovo."
 
 #. type: SH
-#: sigillum.1:213
+#: sigillum.1:217
+#, no-wrap
+msgid "VALIDATION STATUS"
+msgstr "STATO DI VALIDAZIONE"
+
+#. type: Plain text
+#: sigillum.1:220
+msgid "B<sigillum verify> reports the outcome twice."
+msgstr "B<sigillum verify> riporta l'esito due volte."
+
+#. type: Plain text
+#: sigillum.1:224
+msgid ""
+"B<Overall> is Sigillum's own verdict — may you act on this document? — and "
+"is what the exit code reflects."
+msgstr ""
+"B<Esito globale> è il verdetto di Sigillum — puoi agire su questo documento? "
+"— ed è quello che il codice di uscita riflette."
+
+#. type: Plain text
+#: sigillum.1:238
+msgid ""
+"B<ETSI EN 319 102-1> is the same evidence in the vocabulary every other "
+"European validator speaks: a main status indication (I<TOTAL-PASSED>, "
+"I<TOTAL-FAILED>, I<INDETERMINATE>)  followed by a sub-indication naming the "
+"reason, as defined in Table 6 of ETSI EN 319 102-1 V1.4.1. Both appear in "
+"I<--json> as I<all_valid> and I<etsi>."
+msgstr ""
+"B<ETSI EN 319 102-1> sono gli stessi elementi nel vocabolario che parlano "
+"tutti gli altri validatori europei: un'indicazione di stato principale "
+"(I<TOTAL-PASSED>, I<TOTAL-FAILED>, I<INDETERMINATE>) seguita da una sotto-"
+"indicazione che ne dà il motivo, come definito nella Tabella 6 di ETSI EN "
+"319 102-1 V1.4.1. Entrambi compaiono in I<--json> come I<all_valid> e "
+"I<etsi>."
+
+#. type: Plain text
+#: sigillum.1:248
+msgid ""
+"The two may differ, and only in one direction. A signature with a trusted "
+"chain but no revocation information is accepted by Sigillum — nothing is "
+"known to be wrong with it — and reported as I<INDETERMINATE (TRY_LATER)> by "
+"the standard, which does not call a signature validated on checks that were "
+"never run. Use I<--check-revocation> to settle it. The reverse, a TOTAL-"
+"PASSED on a signature Sigillum rejects, cannot occur."
+msgstr ""
+"I due possono divergere, e in una sola direzione. Una firma con catena "
+"fidata ma senza informazioni di revoca viene accettata da Sigillum — non si "
+"sa nulla che non vada — e riportata come I<INDETERMINATE (TRY_LATER)> dallo "
+"standard, che non considera validata una firma sulla base di controlli mai "
+"eseguiti. Usa I<--check-revocation> per chiudere la questione. Il contrario, "
+"un TOTAL-PASSED su una firma che Sigillum rifiuta, non può accadere."
+
+#. type: Plain text
+#: sigillum.1:254
+msgid ""
+"The I<can_change_later> field of the JSON output comes from Table 7 of the "
+"same standard: it says whether more validation material, or simply a later "
+"attempt, could change an I<INDETERMINATE>."
+msgstr ""
+"Il campo I<can_change_later> dell'output JSON viene dalla Tabella 7 dello "
+"stesso standard: dice se più materiale di validazione, o semplicemente un "
+"tentativo successivo, potrebbe cambiare un I<INDETERMINATE>."
+
+#. type: Plain text
+#: sigillum.1:263
+msgid ""
+"Signature policies, algorithm expiry, timestamp ordering and CA revocation "
+"are rows of Table 6 for which Sigillum has no data; it returns no sub-"
+"indication at all rather than guessing one. Standalone I<.tsr> and I<.tsd> "
+"timestamps carry no ETSI status: they are not AdES signatures and this "
+"process does not describe them."
+msgstr ""
+"Policy di firma, scadenza degli algoritmi, ordinamento delle marche "
+"temporali e revoca della CA sono righe della Tabella 6 per cui Sigillum non "
+"ha dati; non restituisce alcuna sotto-indicazione invece di tirarne a "
+"indovinare una. Le marche temporali autonome I<.tsr> e I<.tsd> non portano "
+"alcuno stato ETSI: non sono firme AdES e questo processo non le descrive."
+
+#. type: SH
+#: sigillum.1:263
 #, no-wrap
 msgid "STANDARDS"
 msgstr "STANDARD"
 
 #. type: TP
-#: sigillum.1:214
+#: sigillum.1:264
+#, no-wrap
+msgid "B<ETSI EN 319 102-1>"
+msgstr "B<ETSI EN 319 102-1>"
+
+#. type: Plain text
+#: sigillum.1:269
+msgid ""
+"Procedures for creation and validation of AdES digital signatures; the "
+"source of the validation status indications reported by B<sigillum verify>."
+msgstr ""
+"Procedure per la creazione e la validazione di firme digitali AdES; la fonte "
+"delle indicazioni di stato di validazione riportate da B<sigillum verify>."
+
+#. type: TP
+#: sigillum.1:269
 #, no-wrap
 msgid "B<ETSI EN 319 142>"
 msgstr "B<ETSI EN 319 142>"
 
 #. type: Plain text
-#: sigillum.1:217
+#: sigillum.1:272
 msgid "PAdES (PDF Advanced Electronic Signatures)."
 msgstr "PAdES (PDF Advanced Electronic Signatures)."
 
 #. type: TP
-#: sigillum.1:217
+#: sigillum.1:272
 #, no-wrap
 msgid "B<ETSI EN 319 122>"
 msgstr "B<ETSI EN 319 122>"
 
 #. type: Plain text
-#: sigillum.1:220
+#: sigillum.1:275
 msgid "CAdES (CMS Advanced Electronic Signatures)."
 msgstr "CAdES (CMS Advanced Electronic Signatures)."
 
 #. type: TP
-#: sigillum.1:220
+#: sigillum.1:275
 #, no-wrap
 msgid "B<ETSI EN 319 132>"
 msgstr "B<ETSI EN 319 132>"
 
 #. type: Plain text
-#: sigillum.1:223
+#: sigillum.1:278
 msgid "XAdES (XML Advanced Electronic Signatures)."
 msgstr "XAdES (XML Advanced Electronic Signatures)."
 
 #. type: TP
-#: sigillum.1:223
+#: sigillum.1:278
 #, no-wrap
 msgid "B<ETSI TS 119 612>"
 msgstr "B<ETSI TS 119 612>"
 
 #. type: Plain text
-#: sigillum.1:226
+#: sigillum.1:281
 msgid "Trusted Lists."
 msgstr "Trusted List."
 
 #. type: TP
-#: sigillum.1:226
+#: sigillum.1:281
 #, no-wrap
 msgid "B<ETSI TS 119 422>"
 msgstr "B<ETSI TS 119 422>"
 
 #. type: Plain text
-#: sigillum.1:229
+#: sigillum.1:284
 msgid "TimeStampedData (TSD)."
 msgstr "TimeStampedData (TSD)."
 
 #. type: TP
-#: sigillum.1:229
+#: sigillum.1:284
 #, no-wrap
 msgid "B<RFC 3161>"
 msgstr "B<RFC 3161>"
 
 #. type: Plain text
-#: sigillum.1:232
+#: sigillum.1:287
 msgid "Time-Stamp Protocol (TSR)."
 msgstr "Time-Stamp Protocol (TSR)."
 
 #. type: TP
-#: sigillum.1:232
+#: sigillum.1:287
 #, no-wrap
 msgid "B<RFC 5652>"
 msgstr "B<RFC 5652>"
 
 #. type: Plain text
-#: sigillum.1:235
+#: sigillum.1:290
 msgid "Cryptographic Message Syntax (CMS)."
 msgstr "Cryptographic Message Syntax (CMS)."
 
 #. type: TP
-#: sigillum.1:235
+#: sigillum.1:290
 #, no-wrap
 msgid "B<PKCS#11>"
 msgstr "B<PKCS#11>"
 
 #. type: Plain text
-#: sigillum.1:238
+#: sigillum.1:293
 msgid "Cryptographic Token Interface (RSA Labs)."
 msgstr "Cryptographic Token Interface (RSA Labs)."
 
 #. type: SH
-#: sigillum.1:238
+#: sigillum.1:293
 #, no-wrap
 msgid "BUGS"
 msgstr "BUG"
 
 #. type: Plain text
-#: sigillum.1:242
+#: sigillum.1:297
 msgid ""
 "Report bugs at: E<.UR https://github.com/piuma/sigillum/issues> E<.UE .>"
 msgstr ""
 "Segnalare i bug a: E<.UR https://github.com/piuma/sigillum/issues> E<.UE .>"
 
 #. type: SH
-#: sigillum.1:242
+#: sigillum.1:297
 #, no-wrap
 msgid "AUTHOR"
 msgstr "AUTORE"
 
 #. type: Plain text
-#: sigillum.1:244
+#: sigillum.1:299
 msgid "Danilo Abbasciano E<lt>danilo@piumalab.orgE<gt>."
 msgstr "Danilo Abbasciano E<lt>danilo@piumalab.orgE<gt>."
 
 #. type: SH
-#: sigillum.1:244
+#: sigillum.1:299
 #, no-wrap
 msgid "SEE ALSO"
 msgstr "VEDI ANCHE"
 
 #. type: Plain text
-#: sigillum.1:247
+#: sigillum.1:302
 msgid "B<openssl>(1), B<pkcs11-tool>(1), B<yubico-piv-tool>(1)."
 msgstr "B<openssl>(1), B<pkcs11-tool>(1), B<yubico-piv-tool>(1)."
+
+#~ msgid ""
+#~ "Verify a signature or a timestamp. For .tsr files I<--original> is "
+#~ "required."
+#~ msgstr ""
+#~ "Verifica una firma o una marca temporale. Per i file .tsr serve I<--"
+#~ "original>."

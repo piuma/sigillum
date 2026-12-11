@@ -37,7 +37,11 @@ xml gives XAdES, anything else gives CAdES.
 .B verify \fIFILE\fR [\fI\-\-original FILE\fR] [\fI\-\-trusted CA.pem\fR] [\fI\-\-json\fR]
 Verify a signature or a timestamp. For .tsr files
 .IR \-\-original
-is required.
+is required. For the three signature formats the report ends with two
+verdicts: Sigillum's own, which drives the exit code, and the status
+indication of ETSI EN 319 102-1 with its sub\-indication, which is what
+other European validators report. They answer different questions and may
+differ; see the section VALIDATION STATUS below.
 .TP
 .B timestamp \fIFILE\fR [\fI\-\-format tsr|tsd\fR]
 Timestamp a file via RFC 3161.
@@ -210,7 +214,58 @@ Bundle of the Italian qualified TSA CAs.
 .I ~/.cache/sigillum/update\-check.json
 Latest release seen, when it was last looked up and the HTTP ETag of that
 answer. Pure cache: deleting it only causes the next check to ask again.
+.SH VALIDATION STATUS
+.B sigillum verify
+reports the outcome twice.
+.PP
+.B Overall
+is Sigillum's own verdict — may you act on this document? — and is what the
+exit code reflects.
+.PP
+.B "ETSI EN 319 102-1"
+is the same evidence in the vocabulary every other European validator
+speaks: a main status indication
+.RI ( TOTAL-PASSED ,
+.IR TOTAL-FAILED ,
+.IR INDETERMINATE )
+followed by a sub\-indication naming the reason, as defined in Table 6 of
+ETSI EN 319 102-1 V1.4.1. Both appear in
+.I \-\-json
+as
+.I all_valid
+and
+.IR etsi .
+.PP
+The two may differ, and only in one direction. A signature with a trusted
+chain but no revocation information is accepted by Sigillum — nothing is
+known to be wrong with it — and reported as
+.I INDETERMINATE (TRY_LATER)
+by the standard, which does not call a signature validated on checks that
+were never run. Use
+.I \-\-check\-revocation
+to settle it. The reverse, a TOTAL-PASSED on a signature Sigillum rejects,
+cannot occur.
+.PP
+The
+.I can_change_later
+field of the JSON output comes from Table 7 of the same standard: it says
+whether more validation material, or simply a later attempt, could change an
+.IR INDETERMINATE .
+.PP
+Signature policies, algorithm expiry, timestamp ordering and CA revocation
+are rows of Table 6 for which Sigillum has no data; it returns no
+sub\-indication at all rather than guessing one. Standalone
+.I .tsr
+and
+.I .tsd
+timestamps carry no ETSI status: they are not AdES signatures and this
+process does not describe them.
 .SH STANDARDS
+.TP
+.B ETSI EN 319 102-1
+Procedures for creation and validation of AdES digital signatures; the
+source of the validation status indications reported by
+.BR "sigillum verify" .
 .TP
 .B ETSI EN 319 142
 PAdES (PDF Advanced Electronic Signatures).
