@@ -520,6 +520,19 @@ blob = encrypt_asymmetric(b"secret data", cred.certificate)
 recovered = decrypt_asymmetric(blob, cred)
 ```
 
+## Changelog
+
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+
+## Security
+
+To report a vulnerability, and to read what Sigillum does and does not
+guarantee — where trust in the trust lists bottoms out, why password
+encryption protects confidentiality but not integrity, what a verification
+verdict is worth — see [SECURITY.md](SECURITY.md).
+
+Please do not report a security problem in a public issue.
+
 ## License
 
 This program is released under the terms of the GNU General Public License (GNU GPL), either version 3.0, or (at your option) any later version.

@@ -3,8 +3,13 @@
 # Vedi debhelper(7) e debhelper-compat(7).
 
 export PYBUILD_NAME=sigillum
-# Network and hardware tests are excluded from the build daemons.
-export PYBUILD_TEST_ARGS=-m "not network and not hardware"
+# Network, hardware and GUI tests are excluded from the build daemons.
+# `gui` needs a display: python3-gi is a build dependency (the package ships
+# the GTK interface), so those tests are collected here and skip themselves
+# only because a buildd has no X server. Saying so is better than relying on
+# it — a build environment that happened to have one would start running the
+# interface during packaging.
+export PYBUILD_TEST_ARGS=-m "not network and not hardware and not gui"
 
 %:
 	dh $@ --with python3 --buildsystem=pybuild
@@ -15,6 +20,13 @@ override_dh_auto_build:
 	dh_auto_build
 	$(MAKE) -C po compile
 	$(MAKE) -C docs man
+
+# Install CHANGELOG.md as the upstream changelog (/usr/share/doc/sigillum/
+# changelog.gz), which is where Debian users look, rather than as a plain
+# doc file. Named explicitly instead of trusting dh_installchangelogs to
+# guess it from the filename.
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG.md
 
 override_dh_auto_install:
 	dh_auto_install

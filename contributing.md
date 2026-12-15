@@ -8,14 +8,22 @@ pip install -e .[dev]
 
 ## Trust stores and TSL
 
-The PEM bundles derived from the AgID TSL (https://eidas.agid.gov.it/TL/TSL-IT.xml) are saved in:
+National trust lists are discovered through the EU LOTL, so no URL is
+hardcoded. The PEM bundles are written per country under
+`~/.local/share/sigillum/trusted/`:
 
-- `~/.local/share/sigillum/trusted/it-eidas-signing.pem` — Italian Qualified Signatory CA (~356 certs)
-- `~/.local/share/sigillum/trusted/it-eidas-tsa.pem` — Italian Qualified TSA CA (~29 certs)
+- `<cc>-eidas-signing.pem` — that country's qualified signatory CAs
+  (for Italy, ~356 certificates)
+- `<cc>-eidas-tsa.pem` — its qualified TSA CAs (for Italy, ~29)
 
 The parser filters out the `withdrawn` and `deprecatedatnationallevel` states, separates by service type (signature vs. timestamping), and deduplicates by SHA-256 fingerprint.
 
-The TSL XML is not cryptographically validated in this release (TOFU over HTTPS to AgID). Adding XAdES validation of the TSL itself according to ETSI TS 119 612 is the next natural step for a hardened deployment.
+A national TSL's enveloped XMLDSig **is** verified (ETSI TS 119 612, RSA-PKCS1v15
+and RSA-PSS/MGF1) against the signing certificates the LOTL publishes for that
+country. The LOTL itself is trusted on the strength of HTTPS to `ec.europa.eu`
+alone — its own signature is not checked, so the chain bottoms out in the web
+PKI rather than in the certificates published in the Official Journal. Pinning
+those is the next hardening step; see [SECURITY.md](SECURITY.md).
 
 Chain validation (both signer and TSA) uses a manual walker (`_verify_cert_chain` in `core/verifier.py`) based on `Certificate.verify_directly_issued_by()`. This is necessary because `cryptography.x509.verification.PolicyBuilder().build_client_verifier()` (used by `endesive`) is TLS-specific and requires `subjectAltName` on the leaf—which is absent in most Italian qualified certificates.
 
@@ -199,7 +207,13 @@ Steps:
   - packaging/fedora/sigillum.spec → Version: 0.2.1 (was still 0.1.0)
   - debian/changelog => new sigillum entry (0.2.1-1) ... (was still 0.1.0-1)
   - (opt.) packaging/flatpak/io.github.piuma.sigillum.metainfo.xml => new <release version="0.2.1" date="...">
-2. Commit + tag v0.2.1.
-3. Push the commit and tag => automatically triggers the workflow.
-4. GitHub Actions: The pypi job will pause pending approval (pypi environment with required reviewer). You approve by clicking "Review deployments" on the workflow page.
-5. Draft release: As soon as the rpm and deb are finished, you'll find a draft at https://github.com/piuma/sigillum/releases with the 4 assets (sigillum-*.rpm, python3-endesive-*.rpm, sigillum_*.deb, python3-endesive_*.deb). Review it and click **Publish release**.
+2. Move the `## [Unreleased]` entries of CHANGELOG.md under a new
+   `## [0.2.1] — <date>` heading, add the compare link at the bottom, and
+   leave `## [Unreleased]` empty above it. Mirror the same entries into
+   `debian/changelog` (the `.deb` needs them in Debian's format). The CI
+   version check fails if the newest released heading in CHANGELOG.md does
+   not match `pyproject.toml`.
+3. Commit + tag v0.2.1.
+4. Push the commit and tag => automatically triggers the workflow.
+5. GitHub Actions: The pypi job will pause pending approval (pypi environment with required reviewer). You approve by clicking "Review deployments" on the workflow page.
+6. Draft release: As soon as the rpm and deb are finished, you'll find a draft at https://github.com/piuma/sigillum/releases with the 4 assets (sigillum-*.rpm, python3-endesive-*.rpm, sigillum_*.deb, python3-endesive_*.deb). Review it and click **Publish release**.

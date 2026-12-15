@@ -56,7 +56,9 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/piuma/sigillum"
 "Bug Tracker" = "https://github.com/piuma/sigillum/issues"
-Changelog = "https://github.com/piuma/sigillum/releases"
+Changelog = "https://github.com/piuma/sigillum/blob/main/CHANGELOG.md"
+"Release notes" = "https://github.com/piuma/sigillum/releases"
+Security = "https://github.com/piuma/sigillum/blob/main/SECURITY.md"
 
 [project.optional-dependencies]
 dev = [

@@ -1,0 +1,228 @@
+# Changelog
+
+All notable changes to Sigillum, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+**Security** entries mark changes where the old behaviour could have made an
+invalid signature look valid, or exposed something it should not have. If you
+are upgrading for one of those, the detail is in [SECURITY.md](SECURITY.md).
+
+`debian/changelog` carries the same history in Debian's format, for the `.deb`;
+it begins at 0.2.1, since 0.2.0 was never packaged. This file is the canonical
+one.
+
+## [Unreleased]
+
+### Added
+
+- Verification reports the outcome in the vocabulary of ETSI EN 319 102-1 as
+  well as in plain words: `TOTAL-PASSED`, `TOTAL-FAILED` or `INDETERMINATE`
+  with its sub-indication. The status line gains the indication, `--json`
+  gains the matching fields, and the GUI shows it alongside the existing
+  verdict. "Indeterminate" is a real and distinct answer — a signature that is
+  cryptographically intact but whose trust or revocation state could not be
+  established is not the same as one that failed, and conflating the two is
+  how a validator misleads people.
+
+### Fixed
+
+- GUI: text containing `&`, `<` or `>` no longer makes the line it appears in
+  vanish. Thirteen places built Pango markup by interpolation without
+  escaping, and Pango does not reject malformed markup — it logs a warning and
+  renders the label *empty*. A certificate under a path like `/home/me/A & B/`
+  silently blanked the device line; a TSA URL with a query string blanked the
+  timestamp hint; and, worst of it, a verification error quoting a DN blanked
+  the error itself — the one line the user most needed to read.
+
+### Changed
+
+- The test suite covers the CLI and the GTK interface, previously the two
+  largest untested modules: exit codes, `--json` shapes, the argument parser,
+  and the GUI built as real widgets, including signing a document end to end.
+  GTK tests are marked `gui` and run in their own CI job under Xvfb.
+
+## [0.2.4] — 2026-12-09
+
+### Fixed
+
+- **The PyPI package could not sign at all.** endesive 3.0, published on
+  2026-10-31, removed the `timestampurl` argument of `cms.sign()`, and nothing
+  in the metadata stopped pip resolving to it, so every PAdES signature raised
+  `TypeError`. endesive is now capped below 3.0. The `.deb`, `.rpm` and
+  Flatpak builds pinned 2.19.3 and were never affected.
+- The PyPI package was missing three dependencies. endesive's bundled
+  `PyPDF2_annotate`, `email` and `verify` modules import `attr`, `certifi` and
+  `fontTools` without declaring any of them, so a visible PAdES signature died
+  on `ModuleNotFoundError`. The distribution packages had carried the
+  workaround from the start; it is in `pyproject.toml` now as well.
+- Timestamping: when a TSA refuses a request, Sigillum says why — reporting
+  the status text the TSA sent — instead of failing with an ASN.1 parse error
+  on a rejection it could not read as a token.
+- The Italian translation is complete again.
+
+### Added
+
+- Sigillum can tell you when a newer release has been published. It asks the
+  GitHub releases API at most once a day and links to the release page. It
+  does not try to work out how Sigillum was installed, and the request carries
+  no identifier — not a machine id, not a usage counter, not even the running
+  version in the User-Agent. Failure is silent. `sigillum version --check`
+  asks on demand, `sigillum config set --update-check off` turns it off, and
+  `SIGILLUM_NO_UPDATE_CHECK=1` disables it whatever the configuration says.
+- Release artefacts are signed. Every `.rpm` and `.deb` attached to a GitHub
+  release, and the `SHA256SUMS` file covering them, carry a Sigstore signature
+  made by the release workflow itself — no signing key exists in the
+  repository or its secrets. PyPI uploads carry PEP 740 attestations.
+  `README.md` documents how to verify both.
+
+### Changed
+
+- The timestamp preset for InfoCert has been replaced: that endpoint has been
+  dead since the Tinexta merger, so the preset could only ever fail.
+- CI runs the test suite, ruff, and the `.rpm`/`.deb` builds on every push
+  rather than only at release time. A packaging mistake used to surface with a
+  tag already pushed.
+
+### Security
+
+- Trust lists: fetching one over a scheme other than `http`/`https` is
+  refused. A `file://` or `ftp://` URL placed in a configuration would
+  otherwise have been opened.
+
+## [0.2.3] — 2026-11-27
+
+### Security
+
+- **Signatures are checked for coverage.** A PDF signature commits to the byte
+  ranges in its `/ByteRange`, not to the whole file, so bytes appended after
+  signing used to verify as fully valid. The appended revision is now walked
+  and accepted only when it carries validation data alone — the `/DSS` that
+  PAdES-LT legitimately appends.
+- **Certificate revocation is checked.** Embedded OCSP responses and CRLs
+  (PAdES `/DSS`, CAdES and XAdES `RevocationValues`) were collected at signing
+  time and never read back, so a revoked certificate verified as trusted.
+  Material carried inside a signature is now validated against the issuing CA
+  before it is believed. New `--check-revocation` flag for an opt-in live
+  lookup, new `Covered:` and `Revocation:` lines in the report, matching
+  fields in `--json`, and indicators in the GUI.
+
+### Fixed
+
+- CAdES: the signed attributes carry `signingTime` as `UTCTime`. It was
+  missing entirely, which made Italian verifiers reject the signature as
+  non-compliant with Decision (EU) 2015/1506 ([#6]).
+- PAdES: the `/M` entry of the signature dictionary uses the `D:` prefix the
+  PDF date syntax requires; the date was being written malformed.
+- PKCS#11 modules are loaded once and kept for the lifetime of the process.
+  Unloading Actalis' CyberMW driver crashed the application with `SIGSEGV` on
+  the next token operation, taking auto-detection and signing down with it.
+
+### Added
+
+- Driver detection recognises the Italian electronic identity card (CIE), both
+  the official middleware and OpenCIE, and sees host-installed vendor drivers
+  from inside the Flatpak sandbox.
+
+### Changed
+
+- Flatpak: application id renamed to `io.github.piuma.sigillum` and the
+  runtime bumped, for Flathub submission.
+
+## [0.2.2] — 2026-06-03
+
+### Added
+
+- `sigillum extract`, and an "Extract content…" button in the GUI: recover the
+  original document carried inside a `.p7m`, recursing through nested CMS
+  layers automatically.
+- Sign tab: an explicit CAdES/PAdES/XAdES selector. PAdES is offered only for
+  `.pdf` sources, XAdES only for `.xml`, CAdES always.
+- Bash and zsh completion scripts, generated with shtab and installed
+  alongside the binary.
+
+### Fixed
+
+- Verify: every signer is reported on multi-signed CAdES and XAdES, including
+  nested re-enveloping such as `name-signed-signed.p7m`. Only the first was
+  shown before.
+- Sign and Decrypt accept passwordless PKCS#12 files. Only PKCS#11 tokens
+  still require a PIN; symmetric decryption still requires the password.
+- CAdES output on an already-`.p7m` source no longer duplicates the extension.
+
+## [0.2.1] — 2026-06-01
+
+### Added
+
+- Published to PyPI; `.deb` and `.rpm` built and released by GitHub Actions on
+  every `v*` tag.
+
+## [0.2.0] — 2026-05-28
+
+### Added
+
+- GUI keyboard shortcuts: `Ctrl+Q`/`Ctrl+W` to quit, `Ctrl+1`…`Ctrl+6` to
+  switch tab, `Ctrl+,` to open Settings.
+- PKCS#11 auto-detection searches extra directories, configurable from
+  Settings or with `config set --add-driver`, with a quick-add shortcut inside
+  the "Missing token driver" popup.
+- Settings tab: prompt to save, discard or cancel when leaving with unsaved
+  changes.
+
+### Changed
+
+- Documented the OpenSC limitation on Italian CNS qualified signing
+  certificates: the Secure Messaging key lives in the vendor drivers
+  (upstream [OpenSC#2782]).
+
+## [0.1.0] — 2026-05-26
+
+Initial release.
+
+### Added
+
+- **Signing** — PAdES (signed PDF), CAdES (`.p7m` enveloping) and XAdES
+  (enveloped XML), each at levels B and T. Visible PAdES signatures with a
+  preset corner, an optional logo, and mouse-driven box selection on a PDF
+  preview.
+- **Verification** — separate checks for hash, signature, signer chain,
+  timestamp and TSA chain. A manual chain walker handles Italian qualified
+  certificates, which lack the `subjectAltName` that
+  `cryptography.PolicyBuilder` requires.
+- **Standalone RFC 3161 timestamping** — `.tsr` detached evidence and `.tsd`
+  (ETSI TS 119 422) envelopes with embedded content.
+- **Encryption** — symmetric with a password (AES-256, AES-128, 3DES,
+  Blowfish in CBC with PKCS#7 padding and PBKDF2-SHA256), asymmetric to the
+  configured device, and asymmetric to an arbitrary PKCS#12 recipient
+  (CMS EnvelopedData, `.p7e`).
+- **Credentials** — PKCS#12 files and PKCS#11 hardware tokens (YubiKey via
+  libykcs11, Bit4id Digital-DNA Key via libbit4xpki, OpenSC for generic
+  smartcards, CNS and CIE), with auto-detection of an inserted token and a
+  compatible driver, including paths used by Aruba, InfoCamere and Dike
+  installations.
+- **Multi-country eIDAS support** — national trust lists for any EU/EEA member
+  state, discovered dynamically through the EU LOTL with no hardcoded URLs;
+  per-country PEM bundles under `$XDG_DATA_HOME/sigillum/trusted/`; primary
+  country derived from `$LANG` with an explicit override and a list of
+  additional countries to trust. GUI panel in Settings and CLI equivalents
+  (`tsl-import --country`, `tsl-list`, `config set --country/--active-countries`).
+- TSL XMLDSig signature verification (ETSI TS 119 612) anchored to the EU
+  LOTL, supporting RSA-PKCS1v15 and RSA-PSS/MGF1, with background refresh of
+  the primary country's list at startup when it is missing or older than 30
+  days.
+- A full CLI mirroring every GUI operation: `sign`, `verify`, `timestamp`,
+  `encrypt`, `decrypt`, `tsl-import`, `tsl-list`, `detect`, `config`, `gui`.
+- Settings persisted in `~/.config/sigillum/settings.json` with mode 0600,
+  since they may carry the TSA Basic-Auth password.
+- Italian translation at 100% coverage, and a bilingual `sigillum(1)` man page
+  (English source, Italian through po4a).
+
+[Unreleased]: https://github.com/piuma/sigillum/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/piuma/sigillum/compare/v0.2.3...v0.2.4
+[0.2.3]: https://github.com/piuma/sigillum/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/piuma/sigillum/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/piuma/sigillum/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/piuma/sigillum/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/piuma/sigillum/releases/tag/v0.1.0
+[#6]: https://github.com/piuma/sigillum/issues/6
+[OpenSC#2782]: https://github.com/OpenSC/OpenSC/issues/2782

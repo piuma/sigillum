@@ -112,8 +112,9 @@ make -C po install DESTDIR=%{buildroot} prefix=%{_prefix}
 
 %check
 %pyproject_check_import
-# Network and hardware-bound tests are excluded from the build chroot.
-%pytest tests/ -m "not network and not hardware"
+# Network, hardware and GUI tests are excluded from the build chroot: the
+# first two need the outside world, the third needs a display.
+%pytest tests/ -m "not network and not hardware and not gui"
 desktop-file-validate \
     %{buildroot}%{_datadir}/applications/io.github.piuma.sigillum.desktop
 appstream-util validate-relax --nonet \
@@ -123,7 +124,7 @@ appstream-util validate-relax --nonet \
 # locale/*/LC_MESSAGES/sigillum.mo built by `make install`.
 %files -f %{pyproject_files} -f %{pypi_name}.lang
 %license LICENSE
-%doc README.md
+%doc README.md CHANGELOG.md SECURITY.md
 %{_bindir}/sigillum
 %{_mandir}/man1/sigillum.1*
 %lang(it) %{_mandir}/it/man1/sigillum.1*
