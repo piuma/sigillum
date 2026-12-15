@@ -14,6 +14,14 @@ one.
 
 ## [Unreleased]
 
+### Fixed
+
+- README: the PyPI instructions now say to install the distribution's GTK
+  packages first. `pip install sigillum` on a machine without them tries to
+  build PyGObject from source and fails with a `meson` error naming `cairo`
+  and never mentioning GTK. Both routes are documented with the exact package
+  names, verified in clean Debian and Fedora containers.
+
 ## [0.2.5] — 2026-12-15
 
 ### Added

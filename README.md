@@ -56,9 +56,25 @@ Python dependencies (defined in `pyproject.toml`):
 
 ## Installation
 
-`PyGObject` is normally installed as a system package, so the recommended setup is a virtualenv with `--system-site-packages` to avoid duplicating it.
+Sigillum is a desktop application, and every install gives you the whole of
+it — the GTK interface and the command line together. GTK itself is a C
+library stack: it cannot come from PyPI, so it has to be on the system
+first. The `.deb`, `.rpm` and Flatpak packages below pull it in for you and
+are the easiest route; the PyPI install needs two commands instead of one.
 
 ### From PyPI
+
+Install the GTK stack from your distribution, then create the virtualenv with
+`--system-site-packages` so it can see it:
+
+```bash
+# Debian / Ubuntu / Mint
+sudo apt install python3-venv python3-gi python3-gi-cairo \
+                 gir1.2-gtk-3.0 gir1.2-poppler-0.18
+
+# Fedora / RHEL
+sudo dnf install python3-gobject gtk3 poppler-glib
+```
 
 ```bash
 python3 -m venv --system-site-packages .venv
@@ -66,6 +82,23 @@ source .venv/bin/activate
 pip install -U pip
 pip install sigillum
 ```
+
+`--system-site-packages` is what makes this quick: pip finds the distribution's
+PyGObject already installed and compiles nothing.
+
+Skip those steps and pip will try to build PyGObject from source, which fails
+on a machine without the C development headers — the error names `cairo` and
+`meson` and says nothing about GTK:
+
+```
+Run-time dependency cairo found: NO (tried pkg-config)
+ERROR: Dependency "cairo" not found
+```
+
+Building it on purpose is possible (`libcairo2-dev libgirepository-2.0-dev
+build-essential python3-dev pkg-config` on Debian, `cairo-devel
+cairo-gobject-devel glib2-devel gcc python3-devel` on Fedora), but you still
+need `gir1.2-gtk-3.0` / `gtk3` at runtime, so it buys nothing.
 
 ### From `.deb` / `.rpm` package
 
@@ -151,7 +184,8 @@ Regenerate after CLI changes with `make completion` (requires `pip install '.[de
 
 ### From source
 
-For development or to run the latest unreleased changes:
+For development or to run the latest unreleased changes. The same system GTK
+packages as the PyPI install are needed first — see [From PyPI](#from-pypi).
 
 ```bash
 git clone https://github.com/piuma/sigillum.git
