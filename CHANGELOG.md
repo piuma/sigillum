@@ -14,6 +14,8 @@ one.
 
 ## [Unreleased]
 
+## [0.2.5] — 2026-12-15
+
 ### Added
 
 - Verification reports the outcome in the vocabulary of ETSI EN 319 102-1 as
@@ -24,6 +26,13 @@ one.
   cryptographically intact but whose trust or revocation state could not be
   established is not the same as one that failed, and conflating the two is
   how a validator misleads people.
+- `SECURITY.md`: how to report a vulnerability privately, and what Sigillum
+  does and does not guarantee — where trust in the trust lists bottoms out,
+  why password encryption protects confidentiality but not integrity, and why
+  a verification verdict is not a qualified validation under eIDAS Article 33.
+- `CHANGELOG.md`, this file. It is installed as the upstream changelog in the
+  `.deb` and as documentation in the `.rpm`, neither of which previously
+  shipped it or `README.md`.
 
 ### Fixed
 
@@ -41,6 +50,9 @@ one.
   largest untested modules: exit codes, `--json` shapes, the argument parser,
   and the GUI built as real widgets, including signing a document end to end.
   GTK tests are marked `gui` and run in their own CI job under Xvfb.
+- Package builds exclude the `gui` tests explicitly. `python3-gi` is a Debian
+  build dependency, so those tests were collected during packaging and skipped
+  only because a build daemon has no display.
 
 ## [0.2.4] — 2026-12-09
 
@@ -217,7 +229,8 @@ Initial release.
 - Italian translation at 100% coverage, and a bilingual `sigillum(1)` man page
   (English source, Italian through po4a).
 
-[Unreleased]: https://github.com/piuma/sigillum/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/piuma/sigillum/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/piuma/sigillum/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/piuma/sigillum/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/piuma/sigillum/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/piuma/sigillum/compare/v0.2.1...v0.2.2

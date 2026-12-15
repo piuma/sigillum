@@ -60,6 +60,20 @@
   </provides>
 
   <releases>
+    <release version="0.2.5" date="2026-12-15">
+      <description>
+        <p>Verification now reports its outcome in the vocabulary of ETSI
+           EN 319 102-1 as well as in plain words, so a signature whose trust
+           or revocation state could not be established is reported as
+           indeterminate rather than lumped in with one that failed. A bug
+           that made GUI lines disappear is fixed: text containing an
+           ampersand or an angle bracket — a certificate path, a timestamp
+           URL, an error message quoting a certificate name — blanked the
+           line it appeared in instead of being shown. Sigillum also gains a
+           security policy and a changelog, and the command line and the
+           interface are now covered by the test suite.</p>
+      </description>
+    </release>
     <release version="0.2.4" date="2026-12-09">
       <description>
         <p>Signing from a PyPI install was broken by endesive 3.0 and by three

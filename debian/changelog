@@ -1,3 +1,31 @@
+sigillum (0.2.5-1) unstable; urgency=medium
+
+  * Verification reports the outcome in the vocabulary of ETSI EN 319 102-1
+    as well as in plain words: TOTAL-PASSED, TOTAL-FAILED or INDETERMINATE
+    with its sub-indication. The status line gains the indication, --json
+    gains the matching fields, and the GUI shows it alongside the existing
+    verdict. "Indeterminate" is a distinct answer: a signature that is
+    cryptographically intact but whose trust or revocation state could not
+    be established is not the same as one that failed.
+  * GUI: text containing `&`, `<` or `>` no longer makes the line it appears
+    in vanish. Thirteen places built Pango markup by interpolation without
+    escaping, and Pango does not reject malformed markup — it logs a warning
+    and renders the label empty. A certificate under a path like
+    `/home/me/A & B/` blanked the device line, and a verification error
+    quoting a DN blanked the error itself.
+  * New SECURITY.md: how to report a vulnerability privately, and what
+    Sigillum does and does not guarantee — where trust in the trust lists
+    bottoms out, why password encryption protects confidentiality but not
+    integrity, and why a verification verdict is not a qualified validation
+    under eIDAS Article 33.
+  * New CHANGELOG.md, installed as the upstream changelog. The package
+    previously shipped neither it nor README.md.
+  * The test suite covers the CLI and the GTK interface, previously the two
+    largest untested modules. GTK tests are marked `gui` and are excluded
+    from the build, which needs no display.
+
+ -- Danilo Abbasciano <danilo@piumalab.org>  Tue, 15 Dec 2026 12:00:00 +0100
+
 sigillum (0.2.4-1) unstable; urgency=medium
 
   * The PyPI package could not sign at all. endesive 3.0, published on
