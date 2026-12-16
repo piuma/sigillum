@@ -68,7 +68,7 @@ are managed with [po4a](https://po4a.org/): the Italian translation lives in
 packages are built.
 
 ```bash
--C docs pot # regenerates the template after modifying sigillum.1
+make -C docs pot # regenerates the template after modifying sigillum.1
 make -C docs po # synchronizes existing .po files
 make -C docs man # produces docs/build/<lang>/sigillum.1
 ```
@@ -207,13 +207,40 @@ Steps:
   - packaging/fedora/sigillum.spec → Version: 0.2.1 (was still 0.1.0)
   - debian/changelog => new sigillum entry (0.2.1-1) ... (was still 0.1.0-1)
   - (opt.) packaging/flatpak/io.github.piuma.sigillum.metainfo.xml => new <release version="0.2.1" date="...">
+
+   The `.TH` line of `docs/sigillum.1` carries the date and version as
+   translatable strings, so changing it leaves `docs/po4a/it.po` pointing at
+   msgids that no longer exist. Run `make -C docs pot && make -C docs po`
+   after the bump and check with `msgfmt --statistics -o /dev/null
+   docs/po4a/it.po` that the count has not moved.
 2. Move the `## [Unreleased]` entries of CHANGELOG.md under a new
    `## [0.2.1] — <date>` heading, add the compare link at the bottom, and
    leave `## [Unreleased]` empty above it. Mirror the same entries into
    `debian/changelog` (the `.deb` needs them in Debian's format). The CI
    version check fails if the newest released heading in CHANGELOG.md does
    not match `pyproject.toml`.
-3. Commit + tag v0.2.1.
-4. Push the commit and tag => automatically triggers the workflow.
-5. GitHub Actions: The pypi job will pause pending approval (pypi environment with required reviewer). You approve by clicking "Review deployments" on the workflow page.
-6. Draft release: As soon as the rpm and deb are finished, you'll find a draft at https://github.com/piuma/sigillum/releases with the 4 assets (sigillum-*.rpm, python3-endesive-*.rpm, sigillum_*.deb, python3-endesive_*.deb). Review it and click **Publish release**.
+3. Commit, and **push the commit on its own first**. `tests.yml` runs the
+   suite, ruff and both package builds on an ordinary push, so a packaging
+   mistake surfaces here, while it still costs a commit to fix. Discovering
+   one with the tag already pushed is the awkward case, and the point of
+   waiting.
+4. Once that run is green, tag `v0.2.1` and push the tag. That triggers
+   `release.yml`.
+5. **PyPI publishes by itself, and cannot be undone.** The `pypi`
+   environment has no required reviewers, so nothing pauses for approval:
+   the moment the tag lands, the sdist and wheel go up. PyPI does not allow
+   re-uploading a version, so a mistake needs a new version number, never a
+   correction in place. (If you would rather have a gate, add a required
+   reviewer to the `pypi` environment in the repository settings and this
+   step changes to "approve the deployment".)
+6. Draft release: once the `.rpm` and `.deb` are built, a draft appears at
+   https://github.com/piuma/sigillum/releases. It carries ten assets — the
+   four packages (`sigillum-*.rpm`, `python3-endesive-*.rpm`,
+   `sigillum_*.deb`, `python3-endesive_*.deb`), `SHA256SUMS`, and a
+   `.sigstore.json` cosign bundle for each of those five. The packages also
+   get a GitHub build attestation, which lives in the API rather than among
+   the assets.
+7. Replace the generated release body — by default it is only the "Full
+   Changelog" link — with the entries from this version's CHANGELOG.md
+   section, then click **Publish release**. This is the one manual gate in
+   the whole sequence, and it comes *after* PyPI has already published.
