@@ -189,7 +189,9 @@ or replace a PKCS#11 driver.
 
 Every release asset, and the `SHA256SUMS` file listing them, carries a keyless
 Sigstore signature made by this repository's release workflow; there is no
-signing key in the repository or its secrets to steal. PyPI packages carry
-PEP 740 attestations. The commands are in
+signing key in the repository or its secrets to steal. Releases from v0.2.6
+also carry a GitHub build attestation, so `gh attestation verify <file>
+--repo piuma/sigillum` is enough and there is no identity string to get right.
+PyPI packages carry PEP 740 attestations. The commands are in
 [README.md](README.md#verifying-what-you-downloaded) — worth running, since
 the point of this program is knowing what a signature proves.

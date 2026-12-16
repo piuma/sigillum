@@ -84,8 +84,9 @@ jobs:
     needs: [packages]
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # create the draft release
-      id-token: write   # keyless signing: the OIDC token is the identity
+      contents: write      # create the draft release
+      id-token: write      # keyless signing: the OIDC token is the identity
+      attestations: write  # record the build provenance with GitHub
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -121,6 +122,25 @@ jobs:
             cosign sign-blob --yes "$f" --bundle "$f.sigstore.json"
           done
           ls -la
+
+      - name: Attest the build provenance
+        # The same fact as the cosign signature, recorded where `gh` can find
+        # it on its own. Verification becomes
+        #     gh attestation verify sigillum_<version>_all.deb --repo piuma/sigillum
+        # with no identity string to paste correctly — the mistake that makes
+        # people skip verification is getting --certificate-identity wrong and
+        # concluding the file is bad.
+        #
+        # Both are kept. The attestation lives in GitHub's API, so checking it
+        # means trusting GitHub to serve it; the cosign bundle travels with the
+        # file and is verifiable from the public Rekor log by anyone, including
+        # someone mirroring these packages off GitHub entirely.
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            release/*.rpm
+            release/*.deb
+            release/SHA256SUMS
 
       - uses: softprops/action-gh-release@v2
         with:

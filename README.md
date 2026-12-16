@@ -124,7 +124,15 @@ Every release asset is signed, and so is the `SHA256SUMS` file listing them. The
 sha256sum -c SHA256SUMS
 ```
 
-That tells you the files are intact, not who made them. For that, verify the signature with [cosign](https://github.com/sigstore/cosign) — replace `<VERSION>` with the tag you downloaded:
+That tells you the files are intact, not who made them. For that, there are two ways; either is enough.
+
+**With the GitHub CLI**, which most people already have, and which needs no identity string typed correctly (releases from v0.2.6 onwards):
+
+```bash
+gh attestation verify sigillum_<VERSION>-1_all.deb --repo piuma/sigillum
+```
+
+**With [cosign](https://github.com/sigstore/cosign)**, which checks the bundle shipped beside the file and so works even for a copy mirrored off GitHub — replace `<VERSION>` with the tag you downloaded:
 
 ```bash
 cosign verify-blob SHA256SUMS \
@@ -134,7 +142,9 @@ cosign verify-blob SHA256SUMS \
     "https://github.com/piuma/sigillum/.github/workflows/release.yml@refs/tags/v<VERSION>"
 ```
 
-There is no signing key to trust, and none to steal: the signature is keyless, and what it attests is that *this exact file was produced by the release workflow of this repository, at that tag*. Verifying `SHA256SUMS` and then running `sha256sum -c` covers every asset; each `.rpm` and `.deb` also carries its own `.sigstore.json` bundle if you prefer to check one file directly.
+There is no signing key to trust, and none to steal: both are keyless, and both attest the same thing — that *this exact file was produced by the release workflow of this repository, at that tag*. They differ only in where the evidence lives: the attestation is served by GitHub's API, while the cosign bundle travels next to the file and is checkable against the public transparency log by anyone, including someone who mirrored these packages elsewhere.
+
+Verifying `SHA256SUMS` and then running `sha256sum -c` covers every asset; each `.rpm` and `.deb` also carries its own `.sigstore.json` bundle if you prefer to check one file directly.
 
 Packages published to PyPI carry [PEP 740](https://peps.python.org/pep-0740/) attestations, which PyPI verifies and displays on the project page.
 

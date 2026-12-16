@@ -14,6 +14,15 @@ one.
 
 ## [Unreleased]
 
+### Added
+
+- Release assets carry a GitHub build attestation alongside the existing
+  Sigstore bundle, so verifying a download no longer requires cosign:
+  `gh attestation verify sigillum_<version>-1_all.deb --repo piuma/sigillum`,
+  with no `--certificate-identity` string to paste correctly. Both are kept —
+  the attestation is served by GitHub, the cosign bundle travels with the file
+  and is checkable by anyone mirroring the packages elsewhere.
+
 ### Fixed
 
 - README: the PyPI instructions now say to install the distribution's GTK
