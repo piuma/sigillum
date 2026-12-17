@@ -157,6 +157,41 @@ def _detect_format(path: Path) -> str:
     return "CAdES"
 
 
+def _tab_for_file(path: Path) -> str:
+    """Pick the tab a file handed to us from outside should open in.
+
+    "Open with Sigillum" has to mean something, and what it means depends on
+    the file: a signed document wants verifying, one of our own containers
+    wants decrypting, and anything else is presumably about to be signed.
+    Guessing wrong is cheap — the user switches tab — so this errs towards
+    `sign`, which is the one that destroys nothing.
+
+    The extension decides where it can, because a `.p7m` or a `.tsr` only
+    exists as a signed artefact. For `.pdf` and `.xml`, which exist both
+    ways, the file is sniffed: a PAdES signature always carries a
+    `/ByteRange`, and an XAdES one a `<Signature>` in the XMLDSig namespace.
+    """
+    suffix = path.suffix.lower()
+    if suffix in (".p7m", ".p7s", ".tsr", ".tsd"):
+        return "verify"
+    if suffix in (".enc", ".p7e"):
+        return "decrypt"
+
+    if suffix in (".pdf", ".xml"):
+        try:
+            # Enough to reach the signature dictionary of a normal PAdES file
+            # without reading a 200 MB scan into memory.
+            head = path.read_bytes()[:2_000_000]
+        except OSError:
+            return "sign"
+        if suffix == ".pdf" and b"/ByteRange" in head:
+            return "verify"
+        if suffix == ".xml" and b"http://www.w3.org/2000/09/xmldsig#" in head:
+            return "verify"
+
+    return "sign"
+
+
 def _build_signer(fmt: str) -> Signer:
     if fmt == "PAdES":
         return PAdESSigner()
@@ -1932,6 +1967,17 @@ class SignView(Gtk.Box):
                       "configured in Settings.</span></small>")
                 )
 
+    def load_file(self, path: Path) -> None:
+        """Preselect *path* as the document to sign, as if it had been picked.
+
+        `set_filename` does not emit `file-set` — that signal means "the user
+        chose something" — so the handler is called explicitly. Everything
+        downstream (format radios, output name, visible-signature state) then
+        follows the one code path instead of a second, parallel one.
+        """
+        self._doc_chooser.set_filename(str(path))
+        self._on_doc_chosen(self._doc_chooser)
+
     def _on_doc_chosen(self, chooser: Gtk.FileChooserButton):
         path = chooser.get_filename()
         if not path:
@@ -2484,6 +2530,19 @@ class CryptView(Gtk.Box):
         # Auto-populate the output filename; user can edit afterwards.
         self._enc_output_name.set_text(self._suggested_output_name())
 
+    def load_file(self, path: Path) -> None:
+        """Preselect *path* in whichever chooser this instance has.
+
+        CryptView is built twice, once per mode, and only the matching
+        chooser exists on each instance. See `SignView.load_file`.
+        """
+        if self._mode == "decrypt":
+            self._dec_file_chooser.set_filename(str(path))
+            self._on_dec_file_chosen(self._dec_file_chooser)
+        else:
+            self._enc_file_chooser.set_filename(str(path))
+            self._on_enc_file_chosen(self._enc_file_chooser)
+
     def _on_dec_file_chosen(self, chooser):
         """Detect the format from the file and update label/hint to match."""
         p = chooser.get_filename()
@@ -2965,6 +3024,11 @@ class VerifyView(Gtk.Box):
         for child in self._results_box.get_children():
             self._results_box.remove(child)
 
+    def load_file(self, path: Path) -> None:
+        """Preselect *path* as the file to verify. See `SignView.load_file`."""
+        self._file_chooser.set_filename(str(path))
+        self._on_verify_file_chosen(self._file_chooser)
+
     def _on_verify_file_chosen(self, chooser: Gtk.FileChooserButton):
         """Reveal the 'file originale' picker only for .tsr files, and show
         the 'Extract content…' button only for CMS-enveloping .p7m files."""
@@ -3390,6 +3454,22 @@ class SigillumWindow(Gtk.ApplicationWindow):
         ``app.tab`` action (bound to Ctrl+1…6 / Ctrl+,)."""
         self._stack.set_visible_child_name(name)
 
+    def open_file(self, path: Path) -> None:
+        """Load a file handed to us from outside — a file manager, or an
+        argument on the command line — into the tab that suits it.
+
+        The tab is switched *after* the view has the file, so the user never
+        sees the right tab holding the wrong document.
+        """
+        tab = _tab_for_file(path)
+        view = {
+            "sign": self._sign_view,
+            "verify": self._verify_view,
+            "decrypt": self._decrypt_view,
+        }[tab]
+        view.load_file(path)
+        self.set_active_tab(tab)
+
     def _on_tab_changed(self, stack, _pspec):
         name = stack.get_visible_child_name()
         if self._reverting_tab:
@@ -3572,7 +3652,14 @@ class SigillumWindow(Gtk.ApplicationWindow):
 
 class SigillumApp(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="io.github.piuma.sigillum")
+        # HANDLES_OPEN is what lets a file reach us at all. Without it
+        # GApplication treats a path on the command line as an error and
+        # `Exec=sigillum gui %f` in the .desktop file would do nothing
+        # useful.
+        super().__init__(
+            application_id="io.github.piuma.sigillum",
+            flags=Gio.ApplicationFlags.HANDLES_OPEN,
+        )
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -3603,3 +3690,25 @@ class SigillumApp(Gtk.Application):
             win = SigillumWindow(self)
         win.show_all()
         win.present()
+
+    def do_open(self, files, _n_files, _hint):
+        """Open files handed to us by a file manager, or named on the command
+        line after `sigillum gui`.
+
+        GApplication is single-instance, so this also fires on an already
+        running Sigillum: the window is raised rather than a second one
+        opened. Only the first file is loaded — the views hold one document
+        each, and silently keeping the last of several would be worse than
+        plainly taking the first.
+
+        Non-local files (`sftp://`, a trashed file) have no path. Those are
+        skipped rather than guessed at: the signing code works on real paths.
+        """
+        self.activate()
+        win = self.props.active_window
+        for gfile in files:
+            path = gfile.get_path()
+            if path:
+                win.open_file(Path(path))
+                return
+        _show_error(win, _("Sigillum can only open files on this computer."))

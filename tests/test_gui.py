@@ -729,3 +729,133 @@ def test_a_failed_update_check_says_nothing(main_window):
     failed version check is noise in the middle of signing a document."""
     main_window._on_update_check_done(None, manual=False)
     assert main_window._update_bar.get_visible() is False
+
+
+# ---------------------------------------------------------------------------
+# Opening a file from outside — a file manager, or `sigillum gui <file>`
+# ---------------------------------------------------------------------------
+
+def _sign_to(src: Path, dst: Path, p12: Path, signer) -> Path:
+    """Sign `src` into `dst` with the test PKCS#12, the way the core API wants."""
+    from sigillum.core.credentials import FileProvider
+    from sigillum.core.signer import SignOptions
+    cred = FileProvider(p12).unlock(str(p12), "test")
+    signer.sign(input_path=src, output_path=dst, credential=cred,
+                options=SignOptions(level=SignatureLevel.B))
+    return dst
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("contract.p7m", "verify"),
+    ("contract.p7s", "verify"),
+    ("receipt.tsr", "verify"),
+    ("receipt.tsd", "verify"),
+    ("secrets.enc", "decrypt"),
+    ("secrets.p7e", "decrypt"),
+    ("notes.txt", "sign"),
+    ("archive.zip", "sign"),
+    ("no-extension", "sign"),
+])
+def test_tab_for_file_routes_by_extension(tmp_path, name, expected):
+    """Extensions that only ever name a signed artefact, or one of our own
+    containers, decide on their own."""
+    path = tmp_path / name
+    path.write_bytes(b"irrelevant")
+    assert app._tab_for_file(path) == expected
+
+
+def test_an_unsigned_pdf_opens_in_sign(tmp_path):
+    from fixtures import make_minimal_pdf
+    path = tmp_path / "draft.pdf"
+    path.write_bytes(make_minimal_pdf())
+    assert app._tab_for_file(path) == "sign"
+
+
+def test_a_signed_pdf_opens_in_verify(tmp_path, p12):
+    """A `.pdf` is the one extension that is genuinely ambiguous, so the file
+    is sniffed. Signing it must flip the answer."""
+    from fixtures import make_minimal_pdf
+    path = tmp_path / "contract.pdf"
+    path.write_bytes(make_minimal_pdf())
+    assert app._tab_for_file(path) == "sign"
+
+    signed = _sign_to(path, tmp_path / "contract-signed.pdf", p12, PAdESSigner())
+    assert app._tab_for_file(signed) == "verify"
+
+
+def test_an_unsigned_xml_opens_in_sign(tmp_path):
+    path = tmp_path / "data.xml"
+    path.write_bytes(b"<?xml version='1.0'?><invoice><total>10</total></invoice>")
+    assert app._tab_for_file(path) == "sign"
+
+
+def test_a_signed_xml_opens_in_verify(tmp_path, p12):
+    path = tmp_path / "data.xml"
+    path.write_bytes(b"<?xml version='1.0'?><invoice><total>10</total></invoice>")
+    signed = _sign_to(path, tmp_path / "data-signed.xml", p12, XAdESSigner())
+    assert app._tab_for_file(signed) == "verify"
+
+
+def test_an_unreadable_file_falls_back_to_sign(tmp_path):
+    """Erring towards `sign` is deliberate: it is the tab that destroys
+    nothing if the guess is wrong."""
+    assert app._tab_for_file(tmp_path / "does-not-exist.pdf") == "sign"
+
+
+def test_open_file_loads_the_document_and_switches_tab(main_window, tmp_path):
+    from fixtures import make_minimal_pdf
+    path = tmp_path / HOSTILE / "draft.pdf"
+    path.parent.mkdir()
+    path.write_bytes(make_minimal_pdf())
+
+    main_window.open_file(path)
+
+    assert main_window._stack.get_visible_child_name() == "sign"
+    assert main_window._sign_view._doc_chooser.get_filename() == str(path)
+    # load_file goes through the same handler a click would, so the output
+    # name must already be filled in.
+    assert main_window._sign_view._sign_output_name.get_text() == "draft-signed.pdf"
+
+
+def test_open_file_sends_a_signed_document_to_verify(main_window, tmp_path, p12):
+    from fixtures import make_minimal_pdf
+    source = tmp_path / "contract.pdf"
+    source.write_bytes(make_minimal_pdf())
+    signed = _sign_to(source, tmp_path / "contract-signed.pdf", p12, PAdESSigner())
+
+    main_window.open_file(signed)
+
+    assert main_window._stack.get_visible_child_name() == "verify"
+    assert main_window._verify_view._file_chooser.get_filename() == str(signed)
+
+
+def test_open_file_sends_an_encrypted_file_to_decrypt(main_window, tmp_path):
+    from sigillum.core.crypto import encrypt_symmetric
+    path = tmp_path / "secrets.enc"
+    path.write_bytes(encrypt_symmetric(b"payload", "pw"))
+
+    main_window.open_file(path)
+
+    assert main_window._stack.get_visible_child_name() == "decrypt"
+    assert main_window._decrypt_view._dec_file_chooser.get_filename() == str(path)
+
+
+def test_the_desktop_entry_passes_the_file_through():
+    """The feature dies silently if `%f` or MimeType is dropped from the
+    .desktop file: the entry still launches, it just stops receiving the
+    file, and nothing else in the tree would notice."""
+    entry = Path(__file__).resolve().parent.parent / (
+        "packaging/flatpak/io.github.piuma.sigillum.desktop"
+    )
+    text = entry.read_text(encoding="utf-8")
+    exec_line = next(ln for ln in text.splitlines() if ln.startswith("Exec="))
+    assert exec_line.endswith(" %f"), exec_line
+    # `sigillum <path>` alone would be parsed as a subcommand and rejected.
+    assert exec_line.startswith("Exec=sigillum gui "), exec_line
+
+    mime_line = next(ln for ln in text.splitlines() if ln.startswith("MimeType="))
+    declared = {t for t in mime_line[len("MimeType="):].split(";") if t}
+    assert {"application/pdf", "application/pkcs7-mime"} <= declared
+    # Sigillum would otherwise appear in the "Open with" menu of every text
+    # file on the machine.
+    assert "text/plain" not in declared

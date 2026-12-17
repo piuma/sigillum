@@ -16,6 +16,15 @@ one.
 
 ### Added
 
+- Files can be opened with Sigillum from the file manager. The desktop entry
+  declares the types it handles and passes the file through, and the
+  application routes it by what it is: a signed document opens in Verify, one
+  of Sigillum's own encrypted containers in Decrypt, anything else in Sign.
+  A `.pdf` or `.xml` is sniffed rather than trusted to its extension, since
+  both exist signed and unsigned. Sigillum's own `.enc`, `.p7e`, `.tsr` and
+  `.tsd` are not offered yet: the system reads them as plain text, and
+  claiming that type would put Sigillum in the "Open with" menu of every text
+  file on the machine.
 - Release assets carry a GitHub build attestation alongside the existing
   Sigstore bundle, so verifying a download no longer requires cosign:
   `gh attestation verify sigillum_<version>-1_all.deb --repo piuma/sigillum`,

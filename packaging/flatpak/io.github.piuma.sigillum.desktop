@@ -5,8 +5,18 @@ GenericName=Digital Signature
 GenericName[it]=Firma digitale
 Comment=Sign, timestamp and verify PAdES/CAdES/XAdES documents
 Comment[it]=Firma, marca temporale e verifica documenti PAdES/CAdES/XAdES
-Exec=sigillum
+Exec=sigillum gui %f
 Icon=io.github.piuma.sigillum
+# `sigillum gui` rather than bare `sigillum`: the top-level parser expects a
+# subcommand, so a path alone would be rejected as an unknown one. With no
+# file, %f expands to nothing and this is the plain launch.
+#
+# Only types shared-mime-info already knows are listed. Sigillum's own
+# containers (.enc, .p7e, .tsr, .tsd) are read as text/plain by the system
+# and would need a MIME definition of their own before they could appear
+# here; claiming text/plain would put Sigillum in the "Open with" menu of
+# every text file on the machine.
+MimeType=application/pdf;application/pkcs7-mime;application/pkcs7-signature;application/xml;text/xml;
 Terminal=false
 Categories=Office;Security;
 Keywords=signature;sign;PAdES;CAdES;XAdES;timestamp;TSA;PKCS11;eIDAS;
