@@ -4,12 +4,10 @@ __pycache__/
 .venv/
 venv/
 .env
-dist/
 build/
 .pytest_cache/
 .ruff_cache/
 .claude/
-dist/
 *.p12
 *.pfx
 *.pem
@@ -19,6 +17,7 @@ dist/
 
 # dpkg-buildpackage / debhelper artifacts
 .pybuild/
+dist/
 debian/.debhelper/
 debian/debhelper-build-stamp
 debian/files
