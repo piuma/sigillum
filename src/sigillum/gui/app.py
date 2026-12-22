@@ -170,9 +170,14 @@ def _tab_for_file(path: Path) -> str:
     `sign`, which is the one that destroys nothing.
 
     The extension decides where it can, because a `.p7m` or a `.tsr` only
-    exists as a signed artefact. For `.pdf` and `.xml`, which exist both
-    ways, the file is sniffed: a PAdES signature always carries a
-    `/ByteRange`, and an XAdES one a `<Signature>` in the XMLDSig namespace.
+    exists as a signed artefact. Where it cannot, the content does: `.pdf`
+    and `.xml` exist both signed and unsigned, so a PAdES `/ByteRange` and
+    an XAdES `<Signature>` in the XMLDSig namespace are looked for.
+
+    Our own encrypted container is recognised by its magic whatever the file
+    is called, which is also how the installed MIME rule identifies it — a
+    file manager that offers Sigillum for an extensionless container would
+    otherwise be answered with the Sign tab.
     """
     suffix = path.suffix.lower()
     if suffix in (".p7m", ".p7s", ".tsr", ".tsd"):
@@ -180,17 +185,19 @@ def _tab_for_file(path: Path) -> str:
     if suffix in (".enc", ".p7e"):
         return "decrypt"
 
-    if suffix in (".pdf", ".xml"):
-        try:
-            # Enough to reach the signature dictionary of a normal PAdES file
-            # without reading a 200 MB scan into memory.
-            head = path.read_bytes()[:2_000_000]
-        except OSError:
-            return "sign"
-        if suffix == ".pdf" and b"/ByteRange" in head:
-            return "verify"
-        if suffix == ".xml" and b"http://www.w3.org/2000/09/xmldsig#" in head:
-            return "verify"
+    try:
+        # Enough to reach the signature dictionary of a normal PAdES file
+        # without reading a 200 MB scan into memory.
+        head = path.read_bytes()[:2_000_000]
+    except OSError:
+        return "sign"
+
+    if detect_encryption_format(head) == "symmetric":
+        return "decrypt"
+    if suffix == ".pdf" and b"/ByteRange" in head:
+        return "verify"
+    if suffix == ".xml" and b"http://www.w3.org/2000/09/xmldsig#" in head:
+        return "verify"
 
     return "sign"
 

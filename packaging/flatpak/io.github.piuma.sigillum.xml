@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MIME types for the formats Sigillum produces that shared-mime-info does not
+  already know. Without these the system reads them as plain text, which is
+  why the desktop entry cannot offer to open them: claiming text/plain there
+  would put Sigillum in the "Open with" menu of every text file on the
+  machine.
+
+  Installed to /usr/share/mime/packages/ by the .deb and the .rpm, and to
+  /app/share/mime/packages/ by the Flatpak; update-mime-database then merges
+  it into the system database.
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+
+  <!--
+    Sigillum's password-based container, recognised purely by content: the
+    file begins with the eight bytes `SIGILLUM`, followed by a format
+    version.
+
+    Deliberately no `*.enc` glob. The extension is used by a great many
+    unrelated tools and we do not own it, and a glob would claim every one
+    of their files — lowering its weight does not help, because weight only
+    settles contests between globs and nothing else claims `*.enc`. Tested:
+    with the glob present, another tool's `.enc` was reported as ours.
+
+    The magic is strictly better anyway. One of our files is identified
+    whatever it is called, including with no extension at all, and a file
+    that is not ours is never mistaken for one.
+  -->
+  <mime-type type="application/x-sigillum-encrypted">
+    <comment>Sigillum encrypted file</comment>
+    <comment xml:lang="it">File cifrato Sigillum</comment>
+    <magic priority="80">
+      <match type="string" value="SIGILLUM" offset="0"/>
+    </magic>
+  </mime-type>
+
+  <!--
+    RFC 3161 TimeStampResp — detached timestamp evidence. The media type is
+    registered with IANA but absent from freedesktop.org.xml. No magic: the
+    file is DER, so it starts with a SEQUENCE tag like every other DER
+    structure, which would identify nothing.
+  -->
+  <mime-type type="application/timestamp-reply">
+    <comment>RFC 3161 timestamp</comment>
+    <comment xml:lang="it">Marca temporale RFC 3161</comment>
+    <glob pattern="*.tsr"/>
+  </mime-type>
+
+  <!-- RFC 5544 / ETSI TS 119 422 TimeStampedData: the timestamp with the
+       content it covers carried inside it. Also IANA-registered, also
+       missing from the freedesktop database. -->
+  <mime-type type="application/timestamped-data">
+    <comment>Timestamped document</comment>
+    <comment xml:lang="it">Documento con marca temporale</comment>
+    <glob pattern="*.tsd"/>
+  </mime-type>
+
+  <!--
+    `.p7e` is CMS EnvelopedData (RFC 5652) — the same PKCS#7 family as the
+    `.p7m` and `.p7c` that freedesktop.org.xml already maps to this type, so
+    this adds a glob to an existing type rather than inventing another one.
+  -->
+  <mime-type type="application/pkcs7-mime">
+    <comment>PKCS#7 file</comment>
+    <glob pattern="*.p7e"/>
+  </mime-type>
+
+</mime-info>

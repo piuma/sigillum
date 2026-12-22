@@ -91,6 +91,8 @@ install -Dpm 0644 packaging/flatpak/io.github.piuma.sigillum.desktop \
     %{buildroot}%{_datadir}/applications/io.github.piuma.sigillum.desktop
 install -Dpm 0644 packaging/flatpak/io.github.piuma.sigillum.metainfo.xml \
     %{buildroot}%{_datadir}/metainfo/io.github.piuma.sigillum.metainfo.xml
+install -Dpm 0644 packaging/flatpak/io.github.piuma.sigillum.xml \
+    %{buildroot}%{_datadir}/mime/packages/io.github.piuma.sigillum.xml
 install -Dpm 0644 packaging/flatpak/io.github.piuma.sigillum.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.piuma.sigillum.svg
 
@@ -130,6 +132,7 @@ appstream-util validate-relax --nonet \
 %lang(it) %{_mandir}/it/man1/sigillum.1*
 %{_datadir}/applications/io.github.piuma.sigillum.desktop
 %{_datadir}/metainfo/io.github.piuma.sigillum.metainfo.xml
+%{_datadir}/mime/packages/io.github.piuma.sigillum.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.piuma.sigillum.svg
 %{_datadir}/bash-completion/completions/sigillum
 %{_datadir}/zsh/site-functions/_sigillum

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-22 23:48+0100\n"
+"POT-Creation-Date: 2026-12-23 00:28+0100\n"
 "PO-Revision-Date: 2026-05-22 10:20+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -180,8 +180,8 @@ msgstr "  Serial:  {value}"
 msgid "  Hash:        {state}"
 msgstr "  Hash:        {state}"
 
-#: src/sigillum/cli.py:428 src/sigillum/cli.py:430 src/sigillum/gui/app.py:3229
-#: src/sigillum/gui/app.py:3230 src/sigillum/gui/signature_picker.py:76
+#: src/sigillum/cli.py:428 src/sigillum/cli.py:430 src/sigillum/gui/app.py:3236
+#: src/sigillum/gui/app.py:3237 src/sigillum/gui/signature_picker.py:76
 msgid "OK"
 msgstr "OK"
 
@@ -199,7 +199,7 @@ msgstr "  Firma:       {state}"
 msgid "  Chain:       {state}"
 msgstr "  Catena:      {state}"
 
-#: src/sigillum/cli.py:432 src/sigillum/cli.py:440 src/sigillum/gui/app.py:3231
+#: src/sigillum/cli.py:432 src/sigillum/cli.py:440 src/sigillum/gui/app.py:3238
 msgid "trusted"
 msgstr "fidata"
 
@@ -1323,22 +1323,22 @@ msgstr "Motivo: {reason}"
 msgid "image file not found: {path}"
 msgstr "file immagine non trovato: {path}"
 
-#: src/sigillum/core/signer.py:313 src/sigillum/core/signer.py:397
-#: src/sigillum/core/signer.py:507
+#: src/sigillum/core/signer.py:331 src/sigillum/core/signer.py:415
+#: src/sigillum/core/signer.py:525
 #, python-brace-format
 msgid "signature level {level} not yet supported"
 msgstr "livello {level} non ancora supportato"
 
-#: src/sigillum/core/signer.py:474
+#: src/sigillum/core/signer.py:492
 #, python-brace-format
 msgid "unsupported hash algorithm: {name}"
 msgstr "algoritmo hash non supportato: {name}"
 
-#: src/sigillum/core/signer.py:485
+#: src/sigillum/core/signer.py:503
 msgid "private key not available"
 msgstr "chiave privata non disponibile"
 
-#: src/sigillum/core/signer.py:495
+#: src/sigillum/core/signer.py:513
 msgid "unsupported key type for XAdES: {kind!r}"
 msgstr "tipo chiave non supportato per XAdES: {kind!r}"
 
@@ -1543,107 +1543,107 @@ msgstr "In alto a destra"
 msgid "Top left"
 msgstr "In alto a sinistra"
 
-#: src/sigillum/gui/app.py:258
+#: src/sigillum/gui/app.py:265
 msgid "Error"
 msgstr "Errore"
 
-#: src/sigillum/gui/app.py:271
+#: src/sigillum/gui/app.py:278
 msgid "Info"
 msgstr "Informazioni"
 
-#: src/sigillum/gui/app.py:291
+#: src/sigillum/gui/app.py:298
 msgid "Signing device"
 msgstr "Dispositivo di firma"
 
-#: src/sigillum/gui/app.py:293 src/sigillum/gui/app.py:2260
-#: src/sigillum/gui/app.py:3213 src/sigillum/gui/app.py:3393
+#: src/sigillum/gui/app.py:300 src/sigillum/gui/app.py:2267
+#: src/sigillum/gui/app.py:3220 src/sigillum/gui/app.py:3400
 msgid "Timestamp"
 msgstr "Marca temporale"
 
-#: src/sigillum/gui/app.py:295
+#: src/sigillum/gui/app.py:302
 msgid "Visible signature"
 msgstr "Firma Visibile"
 
-#: src/sigillum/gui/app.py:297
+#: src/sigillum/gui/app.py:304
 msgid "AgID Trust List"
 msgstr "Lista di fiducia AgID"
 
-#: src/sigillum/gui/app.py:299
+#: src/sigillum/gui/app.py:306
 msgid "About"
 msgstr "About"
 
-#: src/sigillum/gui/app.py:308 src/sigillum/gui/app.py:362
-#: src/sigillum/gui/app.py:3059
+#: src/sigillum/gui/app.py:315 src/sigillum/gui/app.py:369
+#: src/sigillum/gui/app.py:3066
 msgid "Save"
 msgstr "Salva"
 
-#: src/sigillum/gui/app.py:353
+#: src/sigillum/gui/app.py:360
 msgid "Unsaved changes"
 msgstr "Modifiche non salvate"
 
-#: src/sigillum/gui/app.py:355
+#: src/sigillum/gui/app.py:362
 msgid "You have unsaved changes in Settings. Save them before leaving?"
 msgstr ""
 "Ci sono modifiche non salvate nelle Impostazioni. Vuoi salvarle prima di "
 "uscire?"
 
-#: src/sigillum/gui/app.py:360
+#: src/sigillum/gui/app.py:367
 msgid "Discard"
 msgstr "Scarta"
 
-#: src/sigillum/gui/app.py:361 src/sigillum/gui/app.py:1003
-#: src/sigillum/gui/app.py:1249 src/sigillum/gui/app.py:1272
-#: src/sigillum/gui/app.py:1527 src/sigillum/gui/app.py:2824
-#: src/sigillum/gui/app.py:3058 src/sigillum/gui/signature_picker.py:75
+#: src/sigillum/gui/app.py:368 src/sigillum/gui/app.py:1010
+#: src/sigillum/gui/app.py:1256 src/sigillum/gui/app.py:1279
+#: src/sigillum/gui/app.py:1534 src/sigillum/gui/app.py:2831
+#: src/sigillum/gui/app.py:3065 src/sigillum/gui/signature_picker.py:75
 msgid "Cancel"
 msgstr "Annulla"
 
-#: src/sigillum/gui/app.py:377 src/sigillum/gui/app.py:1579
+#: src/sigillum/gui/app.py:384 src/sigillum/gui/app.py:1586
 #, python-brace-format
 msgid "Could not save settings: {ex}"
 msgstr "Impossibile salvare le impostazioni: {ex}"
 
-#: src/sigillum/gui/app.py:404
+#: src/sigillum/gui/app.py:411
 msgid "Source:"
 msgstr "Sorgente:"
 
-#: src/sigillum/gui/app.py:407
+#: src/sigillum/gui/app.py:414
 msgid "PKCS#11 token"
 msgstr "Token PKCS#11"
 
-#: src/sigillum/gui/app.py:430
+#: src/sigillum/gui/app.py:437
 msgid ""
 "URL of the RFC 3161 service for level T. Enabled or disabled at signing time."
 msgstr ""
 "URL del servizio RFC 3161 per il livello T. Si attiva o disattiva al momento "
 "della firma."
 
-#: src/sigillum/gui/app.py:438
+#: src/sigillum/gui/app.py:445
 msgid "Preset:"
 msgstr "Preset:"
 
-#: src/sigillum/gui/app.py:440
+#: src/sigillum/gui/app.py:447
 msgid "(custom)"
 msgstr "(personalizzato)"
 
-#: src/sigillum/gui/app.py:449
+#: src/sigillum/gui/app.py:456
 msgid "URL:"
 msgstr "URL:"
 
-#: src/sigillum/gui/app.py:462
+#: src/sigillum/gui/app.py:469
 msgid "HTTP Basic credentials (required by qualified IT TSAs)"
 msgstr "Credenziali HTTP Basic (richieste dalle TSA qualificate IT)"
 
-#: src/sigillum/gui/app.py:468
+#: src/sigillum/gui/app.py:475
 msgid "Username:"
 msgstr "Username:"
 
-#: src/sigillum/gui/app.py:474 src/sigillum/gui/app.py:1757
-#: src/sigillum/gui/app.py:1879 src/sigillum/gui/app.py:2620
+#: src/sigillum/gui/app.py:481 src/sigillum/gui/app.py:1764
+#: src/sigillum/gui/app.py:1886 src/sigillum/gui/app.py:2627
 msgid "Password:"
 msgstr "Password:"
 
-#: src/sigillum/gui/app.py:487
+#: src/sigillum/gui/app.py:494
 msgid ""
 "Download national Trust Lists from the EU LOTL. The primary country is auto-"
 "imported at startup; additional countries can be enabled for verification."
@@ -1651,51 +1651,51 @@ msgstr ""
 "Scarica le Trust List nazionali dalla EU LOTL. Il paese primario viene "
 "importato all'avvio; altri paesi possono essere abilitati per la verifica."
 
-#: src/sigillum/gui/app.py:498
+#: src/sigillum/gui/app.py:505
 msgid "Primary country:"
 msgstr "Paese primario:"
 
-#: src/sigillum/gui/app.py:516
+#: src/sigillum/gui/app.py:523
 msgid "Imported national TSLs:"
 msgstr "TSL nazionali importate:"
 
-#: src/sigillum/gui/app.py:524
+#: src/sigillum/gui/app.py:531
 msgid "+ Add EU country"
 msgstr "+ Aggiungi paese UE"
 
-#: src/sigillum/gui/app.py:530
+#: src/sigillum/gui/app.py:537
 msgid "Refresh primary country"
 msgstr "Aggiorna paese primario"
 
-#: src/sigillum/gui/app.py:556
+#: src/sigillum/gui/app.py:563
 msgid "Updates"
 msgstr "Aggiornamenti"
 
-#: src/sigillum/gui/app.py:566
+#: src/sigillum/gui/app.py:573
 msgid "Check now"
 msgstr "Controlla ora"
 
-#: src/sigillum/gui/app.py:572
+#: src/sigillum/gui/app.py:579
 msgid "Open the release page"
 msgstr "Apri la pagina della release"
 
-#: src/sigillum/gui/app.py:580
+#: src/sigillum/gui/app.py:587
 msgid "Check at startup:"
 msgstr "Controlla all'avvio:"
 
-#: src/sigillum/gui/app.py:584
+#: src/sigillum/gui/app.py:591
 msgid "Automatic (at startup, at most once a day)"
 msgstr "Automatico (all'avvio, al massimo una volta al giorno)"
 
-#: src/sigillum/gui/app.py:585
+#: src/sigillum/gui/app.py:592
 msgid "Always"
 msgstr "Sempre"
 
-#: src/sigillum/gui/app.py:586
+#: src/sigillum/gui/app.py:593
 msgid "Never"
 msgstr "Mai"
 
-#: src/sigillum/gui/app.py:596
+#: src/sigillum/gui/app.py:603
 msgid ""
 "<small>The check asks GitHub for the latest published release and sends "
 "nothing about you or your documents.</small>"
@@ -1703,34 +1703,34 @@ msgstr ""
 "<small>Il controllo chiede a GitHub qual è l'ultima release pubblicata e non "
 "invia nulla che riguardi te o i tuoi documenti.</small>"
 
-#: src/sigillum/gui/app.py:627
+#: src/sigillum/gui/app.py:634
 msgid "Checking for updates…"
 msgstr "Controllo degli aggiornamenti in corso…"
 
-#: src/sigillum/gui/app.py:635
+#: src/sigillum/gui/app.py:642
 msgid "The update check is off."
 msgstr "Il controllo degli aggiornamenti è disattivato."
 
-#: src/sigillum/gui/app.py:639
+#: src/sigillum/gui/app.py:646
 msgid "Could not determine the latest release."
 msgstr "Impossibile determinare qual è l'ultima release."
 
-#: src/sigillum/gui/app.py:646
+#: src/sigillum/gui/app.py:653
 #, python-brace-format
 msgid "<b>Version {new} is available</b> (you have {old})."
 msgstr "<b>È disponibile la versione {new}</b> (hai la {old})."
 
-#: src/sigillum/gui/app.py:655
+#: src/sigillum/gui/app.py:662
 #, python-brace-format
 msgid "Sigillum is up to date (version {v})."
 msgstr "Sigillum è aggiornato (versione {v})."
 
-#: src/sigillum/gui/app.py:668
+#: src/sigillum/gui/app.py:675
 #, python-brace-format
 msgid "<small>version {v}</small>"
 msgstr "<small>versione {v}</small>"
 
-#: src/sigillum/gui/app.py:675
+#: src/sigillum/gui/app.py:682
 msgid ""
 "Tool for digital signature (PAdES, CAdES, XAdES) with support for PKCS#11 "
 "hardware tokens and RFC 3161 timestamping. Designed for the Italian eIDAS/"
@@ -1740,42 +1740,42 @@ msgstr ""
 "hardware PKCS#11 e marca temporale RFC 3161. Pensato per il contesto eIDAS/"
 "AgID italiano."
 
-#: src/sigillum/gui/app.py:684
+#: src/sigillum/gui/app.py:691
 msgid "Report a bug:"
 msgstr "Segnala un bug:"
 
-#: src/sigillum/gui/app.py:688
+#: src/sigillum/gui/app.py:695
 msgid "Open an issue on GitHub"
 msgstr "Apri una issue su GitHub"
 
 #
-#: src/sigillum/gui/app.py:694
+#: src/sigillum/gui/app.py:701
 msgid "<b>Credits</b>"
 msgstr "<b>Crediti</b>"
 
-#: src/sigillum/gui/app.py:702
+#: src/sigillum/gui/app.py:709
 msgid "Author"
 msgstr "Autore"
 
-#: src/sigillum/gui/app.py:703
+#: src/sigillum/gui/app.py:710
 msgid "PAdES/CAdES"
 msgstr "PAdES/CAdES"
 
 #
-#: src/sigillum/gui/app.py:704
+#: src/sigillum/gui/app.py:711
 msgid "Crypto"
 msgstr "Crypto"
 
 #
-#: src/sigillum/gui/app.py:705
+#: src/sigillum/gui/app.py:712
 msgid "PKCS#11"
 msgstr "PKCS#11"
 
-#: src/sigillum/gui/app.py:706
+#: src/sigillum/gui/app.py:713
 msgid "UI toolkit"
 msgstr "Toolkit UI"
 
-#: src/sigillum/gui/app.py:721
+#: src/sigillum/gui/app.py:728
 msgid ""
 "<small>License: GPL-3.0-or-later · Sources: <a href='https://github.com/"
 "piuma/sigillum'>github.com/piuma/sigillum</a></small>"
@@ -1783,7 +1783,7 @@ msgstr ""
 "<small>Licenza: GPL-3.0-or-later · Sorgenti: <a href='https://github.com/"
 "piuma/sigillum'>github.com/piuma/sigillum</a></small>"
 
-#: src/sigillum/gui/app.py:733
+#: src/sigillum/gui/app.py:740
 msgid ""
 "Logo for the visible signature on PDFs (PAdES). The box position is chosen "
 "in the Sign tab each time you sign."
@@ -1791,55 +1791,55 @@ msgstr ""
 "Logo per la firma visibile nei PDF (PAdES). La posizione del riquadro si "
 "sceglie nel tab Firma ogni volta che firmi."
 
-#: src/sigillum/gui/app.py:742
+#: src/sigillum/gui/app.py:749
 msgid "Logo (PNG/JPG, optional):"
 msgstr "Logo (PNG/JPG, opzionale):"
 
-#: src/sigillum/gui/app.py:746
+#: src/sigillum/gui/app.py:753
 msgid "Images"
 msgstr "Immagini"
 
-#: src/sigillum/gui/app.py:754
+#: src/sigillum/gui/app.py:761
 msgid "Remove the image"
 msgstr "Rimuovi l'immagine"
 
-#: src/sigillum/gui/app.py:769
+#: src/sigillum/gui/app.py:776
 msgid "Signature box preview:"
 msgstr "Anteprima riquadro firma:"
 
-#: src/sigillum/gui/app.py:834
+#: src/sigillum/gui/app.py:841
 msgid "Name Surname"
 msgstr "Nome Cognome"
 
-#: src/sigillum/gui/app.py:871
+#: src/sigillum/gui/app.py:878
 msgid "Certificate (.p12 / .pfx / .pem):"
 msgstr "Certificato (.p12 / .pfx / .pem):"
 
-#: src/sigillum/gui/app.py:876
+#: src/sigillum/gui/app.py:883
 msgid "Certificates"
 msgstr "Certificati"
 
-#: src/sigillum/gui/app.py:890
+#: src/sigillum/gui/app.py:897
 msgid "🔍  Auto-detect token"
 msgstr "🔍  Rileva automaticamente token"
 
-#: src/sigillum/gui/app.py:900
+#: src/sigillum/gui/app.py:907
 msgid "PKCS#11 driver:"
 msgstr "Driver PKCS#11:"
 
-#: src/sigillum/gui/app.py:907
+#: src/sigillum/gui/app.py:914
 msgid "Re-read certificates from the token"
 msgstr "Rileggi i certificati dal token"
 
-#: src/sigillum/gui/app.py:920
+#: src/sigillum/gui/app.py:927
 msgid "Certificate on the token:"
 msgstr "Certificato sul token:"
 
-#: src/sigillum/gui/app.py:941
+#: src/sigillum/gui/app.py:948
 msgid "Auto-detect: extra search directories"
 msgstr "Rilevamento automatico: directory di ricerca aggiuntive"
 
-#: src/sigillum/gui/app.py:952
+#: src/sigillum/gui/app.py:959
 msgid ""
 "<small>Add directories where Sigillum should recursively look for a vendor "
 "PKCS#11 module when auto-detect fails. If you already know the exact "
@@ -1851,49 +1851,49 @@ msgstr ""
 "già il file <tt>.so</tt> esatto, scrivilo invece nel campo <b>Driver "
 "PKCS#11</b> qui sopra.</small>"
 
-#: src/sigillum/gui/app.py:963
+#: src/sigillum/gui/app.py:970
 msgid "＋ Add directory…"
 msgstr "＋ Aggiungi directory…"
 
-#: src/sigillum/gui/app.py:985
+#: src/sigillum/gui/app.py:992
 msgid "Remove this directory"
 msgstr "Rimuovi questa directory"
 
-#: src/sigillum/gui/app.py:998 src/sigillum/gui/app.py:1244
+#: src/sigillum/gui/app.py:1005 src/sigillum/gui/app.py:1251
 msgid "Select a directory to scan for PKCS#11 drivers"
 msgstr "Scegli una directory in cui cercare driver PKCS#11"
 
-#: src/sigillum/gui/app.py:1004
+#: src/sigillum/gui/app.py:1011
 msgid "Add"
 msgstr "Aggiungi"
 
-#: src/sigillum/gui/app.py:1035 src/sigillum/gui/app.py:1673
+#: src/sigillum/gui/app.py:1042 src/sigillum/gui/app.py:1680
 msgid "Provide the PKCS#11 driver path."
 msgstr "Indica il path del driver PKCS#11."
 
-#: src/sigillum/gui/app.py:1040
+#: src/sigillum/gui/app.py:1047
 #, python-brace-format
 msgid "Reading the token failed: {ex}"
 msgstr "Lettura del token fallita: {ex}"
 
-#: src/sigillum/gui/app.py:1043
+#: src/sigillum/gui/app.py:1050
 msgid "(no certificate)"
 msgstr "(nessun certificato)"
 
-#: src/sigillum/gui/app.py:1058
+#: src/sigillum/gui/app.py:1065
 msgid "<i>Scanning…</i>"
 msgstr "<i>Scansione in corso…</i>"
 
-#: src/sigillum/gui/app.py:1065
+#: src/sigillum/gui/app.py:1072
 #, python-brace-format
 msgid "Scan failed: {ex}"
 msgstr "Scansione fallita: {ex}"
 
-#: src/sigillum/gui/app.py:1080
+#: src/sigillum/gui/app.py:1087
 msgid "<span foreground='#c33'>Missing driver for the detected token.</span>"
 msgstr "<span foreground='#c33'>Driver mancante per il token rilevato.</span>"
 
-#: src/sigillum/gui/app.py:1088
+#: src/sigillum/gui/app.py:1095
 #, python-brace-format
 msgid ""
 "<span foreground='#c33'>No token detected.</span> <small>Drivers tried: {n}. "
@@ -1904,22 +1904,22 @@ msgstr ""
 "{n}. Inserisci il path manualmente se il driver del tuo token non è tra "
 "quelli noti.</small>"
 
-#: src/sigillum/gui/app.py:1115
+#: src/sigillum/gui/app.py:1122
 #, python-brace-format
 msgid ""
 "<span foreground='#2a7'>✓ Detected</span> <b>{label}</b> — {n} certificate(s)"
 msgstr ""
 "<span foreground='#2a7'>✓ Rilevato</span> <b>{label}</b> — {n} certificat(i)"
 
-#: src/sigillum/gui/app.py:1139
+#: src/sigillum/gui/app.py:1146
 msgid "Missing token driver"
 msgstr "Driver del token mancante"
 
-#: src/sigillum/gui/app.py:1143
+#: src/sigillum/gui/app.py:1150
 msgid "Close"
 msgstr "Chiudi"
 
-#: src/sigillum/gui/app.py:1155
+#: src/sigillum/gui/app.py:1162
 msgid ""
 "Sigillum detected a USB token but did not find a working PKCS#11 driver.\n"
 "Install the driver and then press <b>“Auto-detect token”</b> again."
@@ -1928,7 +1928,7 @@ msgstr ""
 "funzionante.\n"
 "Installa il driver e poi ripremi <b>“Rileva automaticamente token”</b>."
 
-#: src/sigillum/gui/app.py:1170
+#: src/sigillum/gui/app.py:1177
 #, python-brace-format
 msgid ""
 "<small>Recommended driver: <tt>{hint}</tt> (open source, installable from "
@@ -1937,7 +1937,7 @@ msgstr ""
 "<small>Driver consigliato: <tt>{hint}</tt> (open source, installabile dal "
 "repo della tua distro).</small>"
 
-#: src/sigillum/gui/app.py:1177
+#: src/sigillum/gui/app.py:1184
 #, python-brace-format
 msgid ""
 "<small>Driver: <tt>{hint}</tt> — proprietary, not redistributable. Download "
@@ -1946,7 +1946,7 @@ msgstr ""
 "<small>Driver: <tt>{hint}</tt> — proprietario, non ridistribuibile. "
 "Scaricalo dal sito dell'emittente del tuo certificato.</small>"
 
-#: src/sigillum/gui/app.py:1196
+#: src/sigillum/gui/app.py:1203
 #, python-brace-format
 msgid ""
 "<small><i>Distro not recognized — look for a package called <tt>{hint}</tt> "
@@ -1955,12 +1955,12 @@ msgstr ""
 "<small><i>Distro non riconosciuta — cerca un pacchetto chiamato <tt>{hint}</"
 "tt> nei tuoi repo.</i></small>"
 
-#: src/sigillum/gui/app.py:1206
+#: src/sigillum/gui/app.py:1213
 #, python-brace-format
 msgid "Download from {label}"
 msgstr "Scarica da {label}"
 
-#: src/sigillum/gui/app.py:1222
+#: src/sigillum/gui/app.py:1229
 msgid ""
 "<b>Driver already installed in a non-standard location?</b>\n"
 "<small>Point Sigillum at a directory — it will be scanned recursively for "
@@ -1970,27 +1970,27 @@ msgstr ""
 "<small>Indica una directory a Sigillum: verrà scansionata ricorsivamente in "
 "cerca di file <tt>.so</tt> prima dei percorsi predefiniti.</small>"
 
-#: src/sigillum/gui/app.py:1228
+#: src/sigillum/gui/app.py:1235
 msgid "＋ Add directory and re-scan…"
 msgstr "＋ Aggiungi directory e ripeti la scansione…"
 
-#: src/sigillum/gui/app.py:1250
+#: src/sigillum/gui/app.py:1257
 msgid "Add and re-scan"
 msgstr "Aggiungi e ripeti la scansione"
 
-#: src/sigillum/gui/app.py:1268
+#: src/sigillum/gui/app.py:1275
 msgid "Multiple tokens found"
 msgstr "Più token trovati"
 
-#: src/sigillum/gui/app.py:1273
+#: src/sigillum/gui/app.py:1280
 msgid "Use this one"
 msgstr "Usa questo"
 
-#: src/sigillum/gui/app.py:1282
+#: src/sigillum/gui/app.py:1289
 msgid "Multiple tokens found. Which one do you want to use?"
 msgstr "Sono stati trovati più token. Quale vuoi usare?"
 
-#: src/sigillum/gui/app.py:1289
+#: src/sigillum/gui/app.py:1296
 #, python-brace-format
 msgid ""
 "{label}\n"
@@ -1999,152 +1999,152 @@ msgstr ""
 "{label}\n"
 "   {n} cert — {subjects}"
 
-#: src/sigillum/gui/app.py:1345
+#: src/sigillum/gui/app.py:1352
 msgid "<i>Refreshing national TSL…</i>"
 msgstr "<i>Aggiornamento TSL nazionale in corso…</i>"
 
-#: src/sigillum/gui/app.py:1379
+#: src/sigillum/gui/app.py:1386
 msgid "(none yet — use the button below)"
 msgstr "(nessuna — usa il bottone qui sotto)"
 
-#: src/sigillum/gui/app.py:1395
+#: src/sigillum/gui/app.py:1402
 msgid "Use this country's certificates when verifying signatures."
 msgstr "Usa i certificati di questo paese quando verifichi le firme."
 
-#: src/sigillum/gui/app.py:1407
+#: src/sigillum/gui/app.py:1414
 msgid "never"
 msgstr "mai"
 
-#: src/sigillum/gui/app.py:1410
+#: src/sigillum/gui/app.py:1417
 #, python-brace-format
 msgid "imported {days}d ago"
 msgstr "importata {days}g fa"
 
-#: src/sigillum/gui/app.py:1413
+#: src/sigillum/gui/app.py:1420
 #, python-brace-format
 msgid "imported {days}d ago — stale"
 msgstr "importata {days}g fa — obsoleta"
 
-#: src/sigillum/gui/app.py:1423
+#: src/sigillum/gui/app.py:1430
 msgid "Re-download this country's TSL."
 msgstr "Riscarica la TSL di questo paese."
 
-#: src/sigillum/gui/app.py:1431
+#: src/sigillum/gui/app.py:1438
 msgid "Remove this country's TSL from disk."
 msgstr "Rimuovi la TSL di questo paese dal disco."
 
-#: src/sigillum/gui/app.py:1502
+#: src/sigillum/gui/app.py:1509
 #, python-brace-format
 msgid "Could not remove {p}: {ex}"
 msgstr "Impossibile rimuovere {p}: {ex}"
 
-#: src/sigillum/gui/app.py:1519
+#: src/sigillum/gui/app.py:1526
 msgid "All EU countries are already imported."
 msgstr "Tutti i paesi UE sono già importati."
 
-#: src/sigillum/gui/app.py:1523
+#: src/sigillum/gui/app.py:1530
 msgid "Add EU country"
 msgstr "Aggiungi paese UE"
 
 #
-#: src/sigillum/gui/app.py:1528
+#: src/sigillum/gui/app.py:1535
 msgid "Import"
 msgstr "Importa"
 
-#: src/sigillum/gui/app.py:1538
+#: src/sigillum/gui/app.py:1545
 msgid "Pick a country to download its national TSL via the EU LOTL."
 msgstr "Scegli un paese per scaricare la sua TSL nazionale via EU LOTL."
 
-#: src/sigillum/gui/app.py:1560
+#: src/sigillum/gui/app.py:1567
 msgid "<span foreground='#c33'>Never imported.</span>"
 msgstr "<span foreground='#c33'>Mai importata.</span>"
 
-#: src/sigillum/gui/app.py:1564
+#: src/sigillum/gui/app.py:1571
 #, python-brace-format
 msgid "<span foreground='#2a7'>Imported {days} days ago.</span>"
 msgstr "<span foreground='#2a7'>Importata {days} giorni fa.</span>"
 
-#: src/sigillum/gui/app.py:1568
+#: src/sigillum/gui/app.py:1575
 #, python-brace-format
 msgid "<span foreground='#c33'>Imported {days} days ago — refresh it.</span>"
 msgstr ""
 "<span foreground='#c33'>Importata {days} giorni fa — aggiornala.</span>"
 
-#: src/sigillum/gui/app.py:1583
+#: src/sigillum/gui/app.py:1590
 #, python-brace-format
 msgid "<span foreground='#2a7'>✓ Saved</span>: {value}"
 msgstr "<span foreground='#2a7'>✓ Salvato</span>: {value}"
 
-#: src/sigillum/gui/app.py:1600
+#: src/sigillum/gui/app.py:1607
 msgid "<i>Press refresh to change the certificate.</i>"
 msgstr "<i>Premi il refresh per cambiare il certificato.</i>"
 
-#: src/sigillum/gui/app.py:1635
+#: src/sigillum/gui/app.py:1642
 #, python-brace-format
 msgid "Configured: {value}"
 msgstr "Configurato: {value}"
 
-#: src/sigillum/gui/app.py:1661
+#: src/sigillum/gui/app.py:1668
 msgid "Select a certificate file."
 msgstr "Seleziona un file di certificato."
 
-#: src/sigillum/gui/app.py:1685
+#: src/sigillum/gui/app.py:1692
 msgid "Press refresh and choose a certificate on the token."
 msgstr "Premi il refresh e scegli un certificato dal token."
 
-#: src/sigillum/gui/app.py:1704
+#: src/sigillum/gui/app.py:1711
 msgid "Document to sign:"
 msgstr "Documento da firmare:"
 
-#: src/sigillum/gui/app.py:1716
+#: src/sigillum/gui/app.py:1723
 msgid "Format:"
 msgstr "Formato:"
 
-#: src/sigillum/gui/app.py:1739 src/sigillum/gui/app.py:2383
+#: src/sigillum/gui/app.py:1746 src/sigillum/gui/app.py:2390
 msgid "Output file name:"
 msgstr "Nome file di output:"
 
-#: src/sigillum/gui/app.py:1744 src/sigillum/gui/app.py:2388
+#: src/sigillum/gui/app.py:1751 src/sigillum/gui/app.py:2395
 msgid "<will be filled in when you choose a file>"
 msgstr "<verrà compilato alla scelta del file>"
 
-#: src/sigillum/gui/app.py:1765
+#: src/sigillum/gui/app.py:1772
 msgid "<b>Options</b>"
 msgstr "<b>Opzioni</b>"
 
-#: src/sigillum/gui/app.py:1768
+#: src/sigillum/gui/app.py:1775
 msgid "Reason (optional):"
 msgstr "Motivo (opzionale):"
 
-#: src/sigillum/gui/app.py:1771
+#: src/sigillum/gui/app.py:1778
 msgid "Visible signature in the PDF (PAdES only)"
 msgstr "Firma visibile nel PDF (solo PAdES)"
 
-#: src/sigillum/gui/app.py:1774
+#: src/sigillum/gui/app.py:1781
 msgid "Use the defaults from Settings > Visible signature."
 msgstr "Usa le impostazioni di default da Impostazioni > Firma Visibile."
 
-#: src/sigillum/gui/app.py:1788 src/sigillum/gui/signature_picker.py:100
+#: src/sigillum/gui/app.py:1795 src/sigillum/gui/signature_picker.py:100
 msgid "Page:"
 msgstr "Pagina:"
 
-#: src/sigillum/gui/app.py:1792
+#: src/sigillum/gui/app.py:1799
 msgid "Last page"
 msgstr "Ultima pagina"
 
-#: src/sigillum/gui/app.py:1794
+#: src/sigillum/gui/app.py:1801
 msgid "Place the signature on the last page of the PDF."
 msgstr "Posiziona la firma sull'ultima pagina del PDF."
 
-#: src/sigillum/gui/app.py:1806
+#: src/sigillum/gui/app.py:1813
 msgid "Position:"
 msgstr "Posizione:"
 
-#: src/sigillum/gui/app.py:1813
+#: src/sigillum/gui/app.py:1820
 msgid "🖱 Draw on PDF…"
 msgstr "🖱 Disegna sul PDF…"
 
-#: src/sigillum/gui/app.py:1815
+#: src/sigillum/gui/app.py:1822
 msgid ""
 "Open a preview of the PDF and drag with the mouse to choose where the "
 "signature box will appear."
@@ -2152,36 +2152,36 @@ msgstr ""
 "Apri un'anteprima del PDF e trascina col mouse per scegliere dove apparirà "
 "il riquadro della firma."
 
-#: src/sigillum/gui/app.py:1837
+#: src/sigillum/gui/app.py:1844
 msgid "Signature level:"
 msgstr "Livello firma:"
 
-#: src/sigillum/gui/app.py:1844
+#: src/sigillum/gui/app.py:1851
 msgid "B — without timestamp"
 msgstr "B — senza marca temporale"
 
-#: src/sigillum/gui/app.py:1845
+#: src/sigillum/gui/app.py:1852
 msgid "T — with timestamp"
 msgstr "T — con marca temporale"
 
-#: src/sigillum/gui/app.py:1846
+#: src/sigillum/gui/app.py:1853
 msgid "LT — Long Term (embedded chain + revocation)"
 msgstr "LT — Long Term (chain + revoca embeddati)"
 
-#: src/sigillum/gui/app.py:1860 src/sigillum/gui/app.py:3391
+#: src/sigillum/gui/app.py:1867 src/sigillum/gui/app.py:3398
 msgid "Sign"
 msgstr "Firma"
 
-#: src/sigillum/gui/app.py:1875
+#: src/sigillum/gui/app.py:1882
 #, python-brace-format
 msgid "<b>Device:</b> {value}"
 msgstr "<b>Dispositivo:</b> {value}"
 
-#: src/sigillum/gui/app.py:1879
+#: src/sigillum/gui/app.py:1886
 msgid "PIN:"
 msgstr "PIN:"
 
-#: src/sigillum/gui/app.py:1882
+#: src/sigillum/gui/app.py:1889
 msgid ""
 "<span foreground='#c33'>No device configured — go to the <b>Settings</b> tab."
 "</span>"
@@ -2189,16 +2189,16 @@ msgstr ""
 "<span foreground='#c33'>Nessun dispositivo configurato — vai nella scheda "
 "<b>Impostazioni</b>.</span>"
 
-#: src/sigillum/gui/app.py:1936
+#: src/sigillum/gui/app.py:1943
 msgid "<small>Basic signature, without timestamp.</small>"
 msgstr "<small>Firma di base, senza marca temporale.</small>"
 
-#: src/sigillum/gui/app.py:1941
+#: src/sigillum/gui/app.py:1948
 #, python-brace-format
 msgid "<small>Timestamp via TSA: <tt>{url}</tt></small>"
 msgstr "<small>Marca temporale via TSA: <tt>{url}</tt></small>"
 
-#: src/sigillum/gui/app.py:1946
+#: src/sigillum/gui/app.py:1953
 msgid ""
 "<small><span foreground='#c33'>No TSA configured — set one in Settings to "
 "use level T.</span></small>"
@@ -2206,7 +2206,7 @@ msgstr ""
 "<small><span foreground='#c33'>Manca una TSA: configurala nelle Impostazioni "
 "per usare il livello T.</span></small>"
 
-#: src/sigillum/gui/app.py:1952
+#: src/sigillum/gui/app.py:1959
 #, python-brace-format
 msgid ""
 "<small><b>LT</b>: signature + timestamp + embedded certificate chain and "
@@ -2217,7 +2217,7 @@ msgstr ""
 "OCSP embeddate. TSA: <tt>{url}</tt>. Richiede connessione di rete al momento "
 "della firma (fetch AIA + OCSP).</small>"
 
-#: src/sigillum/gui/app.py:1961
+#: src/sigillum/gui/app.py:1968
 msgid ""
 "<small><span foreground='#c33'>LT requires a TSA configured in Settings.</"
 "span></small>"
@@ -2225,16 +2225,16 @@ msgstr ""
 "<small><span foreground='#c33'>LT richiede una TSA configurata nelle "
 "Impostazioni.</span></small>"
 
-#: src/sigillum/gui/app.py:2054
+#: src/sigillum/gui/app.py:2061
 msgid "Select a PDF document first."
 msgstr "Seleziona prima un documento PDF."
 
-#: src/sigillum/gui/app.py:2070
+#: src/sigillum/gui/app.py:2077
 #, python-brace-format
 msgid "Could not open preview: {ex}"
 msgstr "Impossibile aprire l'anteprima: {ex}"
 
-#: src/sigillum/gui/app.py:2099
+#: src/sigillum/gui/app.py:2106
 #, python-brace-format
 msgid ""
 "<small><span foreground='#2a7'>✓ Custom position</span> — page {page}, "
@@ -2243,59 +2243,59 @@ msgstr ""
 "<small><span foreground='#2a7'>✓ Posizione personalizzata</span> — pagina "
 "{page}, {w:.0f}×{h:.0f} mm</small>"
 
-#: src/sigillum/gui/app.py:2107
+#: src/sigillum/gui/app.py:2114
 #, python-brace-format
 msgid "<small>Preset position: <b>{label}</b></small>"
 msgstr "<small>Posizione preset: <b>{label}</b></small>"
 
-#: src/sigillum/gui/app.py:2121 src/sigillum/gui/app.py:2700
+#: src/sigillum/gui/app.py:2128 src/sigillum/gui/app.py:2707
 msgid "Configure a device in Settings first."
 msgstr "Configura prima un dispositivo nelle Impostazioni."
 
-#: src/sigillum/gui/app.py:2126
+#: src/sigillum/gui/app.py:2133
 msgid "Select a document to sign."
 msgstr "Seleziona un documento da firmare."
 
-#: src/sigillum/gui/app.py:2132
+#: src/sigillum/gui/app.py:2139
 msgid "Enter the PIN"
 msgstr "Inserisci il PIN"
 
-#: src/sigillum/gui/app.py:2139 src/sigillum/gui/app.py:2657
+#: src/sigillum/gui/app.py:2146 src/sigillum/gui/app.py:2664
 msgid "Provide the output file name."
 msgstr "Indica il nome del file di output."
 
-#: src/sigillum/gui/app.py:2144 src/sigillum/gui/app.py:2662
+#: src/sigillum/gui/app.py:2151 src/sigillum/gui/app.py:2669
 msgid "The output file is the same as the source — change the name."
 msgstr "Il file di output coincide col sorgente — cambia nome."
 
-#: src/sigillum/gui/app.py:2150
+#: src/sigillum/gui/app.py:2157
 #, python-brace-format
 msgid "Level {level} requires a TSA configured in Settings."
 msgstr "Livello {level} richiede una TSA configurata nelle Impostazioni."
 
-#: src/sigillum/gui/app.py:2191
+#: src/sigillum/gui/app.py:2198
 #, python-brace-format
 msgid "Signing failed: {ex}"
 msgstr "Firma fallita: {ex}"
 
-#: src/sigillum/gui/app.py:2198
+#: src/sigillum/gui/app.py:2205
 #, python-brace-format
 msgid "<span foreground='#2a7'>✓ Signed</span>: {path}"
 msgstr "<span foreground='#2a7'>✓ Firmato</span>: {path}"
 
-#: src/sigillum/gui/app.py:2222
+#: src/sigillum/gui/app.py:2229
 msgid "File to timestamp:"
 msgstr "File da marcare temporalmente:"
 
-#: src/sigillum/gui/app.py:2232
+#: src/sigillum/gui/app.py:2239
 msgid "<b>Format</b>"
 msgstr "<b>Formato</b>"
 
-#: src/sigillum/gui/app.py:2235
+#: src/sigillum/gui/app.py:2242
 msgid "TSR — evidence only (requires the original file to verify)"
 msgstr "TSR — solo evidenza (richiede file originale per la verifica)"
 
-#: src/sigillum/gui/app.py:2238
+#: src/sigillum/gui/app.py:2245
 msgid ""
 "Saves only the TSA response (DER TimeStampToken). Contains the file hash but "
 "not the file. Verification needs the original file separately."
@@ -2304,11 +2304,11 @@ msgstr ""
 "l'impronta del file ma non il file. Per verificare serve l'originale "
 "separato."
 
-#: src/sigillum/gui/app.py:2244
+#: src/sigillum/gui/app.py:2251
 msgid "TSD — self-contained envelope (evidence + embedded file)"
 msgstr "TSD — busta autoconsistente (evidenza + file embedded)"
 
-#: src/sigillum/gui/app.py:2247
+#: src/sigillum/gui/app.py:2254
 msgid ""
 "ETSI TS 119 422 envelope: contains both the timestamp and the original file. "
 "Verifiable on its own, without separate files."
@@ -2316,16 +2316,16 @@ msgstr ""
 "Busta ETSI TS 119 422: contiene sia la marca temporale che il file "
 "originale. Verificabile da sola, senza file separato."
 
-#: src/sigillum/gui/app.py:2276
+#: src/sigillum/gui/app.py:2283
 msgid " (with credentials)"
 msgstr " (con credenziali)"
 
-#: src/sigillum/gui/app.py:2278
+#: src/sigillum/gui/app.py:2285
 #, python-brace-format
 msgid "<small><b>TSA configured:</b> {url}{auth}</small>"
 msgstr "<small><b>TSA configurata:</b> {url}{auth}</small>"
 
-#: src/sigillum/gui/app.py:2284
+#: src/sigillum/gui/app.py:2291
 msgid ""
 "<small><span foreground='#c33'>No TSA configured — set a URL in Settings → "
 "Timestamp.</span></small>"
@@ -2333,103 +2333,103 @@ msgstr ""
 "<small><span foreground='#c33'>Nessuna TSA configurata — imposta un URL in "
 "Impostazioni → Marca temporale.</span></small>"
 
-#: src/sigillum/gui/app.py:2295
+#: src/sigillum/gui/app.py:2302
 msgid "Set a TSA in Settings before timestamping."
 msgstr "Imposta una TSA in Impostazioni prima di marcare."
 
-#: src/sigillum/gui/app.py:2299
+#: src/sigillum/gui/app.py:2306
 msgid "Select a file to timestamp first."
 msgstr "Seleziona prima un file da marcare."
 
-#: src/sigillum/gui/app.py:2307
+#: src/sigillum/gui/app.py:2314
 msgid "<i>Sending request to the TSA…</i>"
 msgstr "<i>Richiesta alla TSA in corso…</i>"
 
-#: src/sigillum/gui/app.py:2334
+#: src/sigillum/gui/app.py:2341
 #, python-brace-format
 msgid "<span foreground='#2a7'>✓ Timestamp saved</span>: {msg}"
 msgstr "<span foreground='#2a7'>✓ Marca temporale salvata</span>: {msg}"
 
-#: src/sigillum/gui/app.py:2339
+#: src/sigillum/gui/app.py:2346
 #, python-brace-format
 msgid "Timestamping failed: {msg}"
 msgstr "Marcatura fallita: {msg}"
 
-#: src/sigillum/gui/app.py:2373
+#: src/sigillum/gui/app.py:2380
 msgid "File to encrypt:"
 msgstr "File da cifrare:"
 
-#: src/sigillum/gui/app.py:2394
+#: src/sigillum/gui/app.py:2401
 msgid "Encrypted file:"
 msgstr "File cifrato:"
 
-#: src/sigillum/gui/app.py:2400
+#: src/sigillum/gui/app.py:2407
 msgid "Encrypted files"
 msgstr "File cifrati"
 
-#: src/sigillum/gui/app.py:2405
+#: src/sigillum/gui/app.py:2412
 msgid "All files"
 msgstr "Tutti i file"
 
-#: src/sigillum/gui/app.py:2422 src/sigillum/gui/app.py:2569
-#: src/sigillum/gui/app.py:3394
+#: src/sigillum/gui/app.py:2429 src/sigillum/gui/app.py:2576
+#: src/sigillum/gui/app.py:3401
 msgid "Encrypt"
 msgstr "Cifra"
 
-#: src/sigillum/gui/app.py:2438
+#: src/sigillum/gui/app.py:2445
 msgid "<b>Type</b>"
 msgstr "<b>Tipo</b>"
 
-#: src/sigillum/gui/app.py:2442
+#: src/sigillum/gui/app.py:2449
 msgid "Symmetric with password"
 msgstr "Simmetrica con password"
 
-#: src/sigillum/gui/app.py:2446
+#: src/sigillum/gui/app.py:2453
 msgid "Asymmetric with the device configured in Settings"
 msgstr "Asimmetrica con il dispositivo configurato nelle Impostazioni"
 
-#: src/sigillum/gui/app.py:2457
+#: src/sigillum/gui/app.py:2464
 msgid "Algorithm:"
 msgstr "Algoritmo:"
 
-#: src/sigillum/gui/app.py:2463
+#: src/sigillum/gui/app.py:2470
 msgid "  Password:"
 msgstr "  Password:"
 
-#: src/sigillum/gui/app.py:2486 src/sigillum/gui/app.py:2611
+#: src/sigillum/gui/app.py:2493 src/sigillum/gui/app.py:2618
 msgid "<small><i>Choose a file to detect the format.</i></small>"
 msgstr "<small><i>Scegli un file per rilevare il formato.</i></small>"
 
-#: src/sigillum/gui/app.py:2492 src/sigillum/gui/app.py:2613
-#: src/sigillum/gui/app.py:2638
+#: src/sigillum/gui/app.py:2499 src/sigillum/gui/app.py:2620
+#: src/sigillum/gui/app.py:2645
 msgid "Password / PIN:"
 msgstr "Password / PIN:"
 
-#: src/sigillum/gui/app.py:2572 src/sigillum/gui/app.py:3395
+#: src/sigillum/gui/app.py:2579 src/sigillum/gui/app.py:3402
 msgid "Decrypt"
 msgstr "Decifra"
 
-#: src/sigillum/gui/app.py:2592
+#: src/sigillum/gui/app.py:2599
 msgid "<small><span foreground='#c33'>No device configured.</span></small>"
 msgstr ""
 "<small><span foreground='#c33'>Nessun dispositivo configurato.</span></small>"
 
-#: src/sigillum/gui/app.py:2597
+#: src/sigillum/gui/app.py:2604
 #, python-brace-format
 msgid "<small>Will encrypt to: <b>{value}</b></small>"
 msgstr "<small>Cifrerà verso: <b>{value}</b></small>"
 
-#: src/sigillum/gui/app.py:2617
+#: src/sigillum/gui/app.py:2624
 msgid ""
 "<small>Detected format: <b>symmetric encryption with password</b></small>"
 msgstr ""
 "<small>Formato rilevato: <b>cifratura simmetrica con password</b></small>"
 
-#: src/sigillum/gui/app.py:2626
+#: src/sigillum/gui/app.py:2633
 msgid "<i>(no device)</i>"
 msgstr "<i>(nessun dispositivo)</i>"
 
-#: src/sigillum/gui/app.py:2629
+#: src/sigillum/gui/app.py:2636
 #, python-brace-format
 msgid ""
 "<small>Detected format: <b>asymmetric encryption</b> (will decrypt with "
@@ -2438,109 +2438,109 @@ msgstr ""
 "<small>Formato rilevato: <b>cifratura asimmetrica</b> (decifrerà con {who})</"
 "small>"
 
-#: src/sigillum/gui/app.py:2632
+#: src/sigillum/gui/app.py:2639
 msgid "Token PIN:"
 msgstr "PIN del token:"
 
-#: src/sigillum/gui/app.py:2632
+#: src/sigillum/gui/app.py:2639
 msgid "Certificate password:"
 msgstr "Password del certificato:"
 
-#: src/sigillum/gui/app.py:2636
+#: src/sigillum/gui/app.py:2643
 msgid "<small><span foreground='#c33'>Unrecognized format</span></small>"
 msgstr "<small><span foreground='#c33'>Formato non riconosciuto</span></small>"
 
-#: src/sigillum/gui/app.py:2645
+#: src/sigillum/gui/app.py:2652
 msgid "Select a file."
 msgstr "Seleziona un file."
 
-#: src/sigillum/gui/app.py:2669
+#: src/sigillum/gui/app.py:2676
 msgid "Enter a password."
 msgstr "Inserisci una password."
 
-#: src/sigillum/gui/app.py:2683
+#: src/sigillum/gui/app.py:2690
 #, python-brace-format
 msgid "Encryption failed: {ex}"
 msgstr "Cifratura fallita: {ex}"
 
-#: src/sigillum/gui/app.py:2687
+#: src/sigillum/gui/app.py:2694
 #, python-brace-format
 msgid "<span foreground='#2a7'>✓ Encrypted</span>: {path}"
 msgstr "<span foreground='#2a7'>✓ Cifrato</span>: {path}"
 
-#: src/sigillum/gui/app.py:2726
+#: src/sigillum/gui/app.py:2733
 msgid "Certificate not found on the token."
 msgstr "Certificato non trovato sul token."
 
-#: src/sigillum/gui/app.py:2729
+#: src/sigillum/gui/app.py:2736
 msgid "Certificate password"
 msgstr "Password del certificato"
 
-#: src/sigillum/gui/app.py:2736
+#: src/sigillum/gui/app.py:2743
 #, python-brace-format
 msgid "Could not read the certificate: {ex}"
 msgstr "Impossibile leggere il certificato: {ex}"
 
-#: src/sigillum/gui/app.py:2751
+#: src/sigillum/gui/app.py:2758
 msgid "Unrecognized format (neither SIGILLUM nor CMS EnvelopedData)."
 msgstr "Formato non riconosciuto (né SIGILLUM né CMS EnvelopedData)."
 
-#: src/sigillum/gui/app.py:2761
+#: src/sigillum/gui/app.py:2768
 msgid "Enter the password or PIN."
 msgstr "Inserisci la password o il PIN."
 
-#: src/sigillum/gui/app.py:2777 src/sigillum/gui/app.py:2786
+#: src/sigillum/gui/app.py:2784 src/sigillum/gui/app.py:2793
 #, python-brace-format
 msgid "Decryption failed: {ex}"
 msgstr "Decifratura fallita: {ex}"
 
-#: src/sigillum/gui/app.py:2793
+#: src/sigillum/gui/app.py:2800
 #, python-brace-format
 msgid "<span foreground='#2a7'>✓ Decrypted</span>: {path}"
 msgstr "<span foreground='#2a7'>✓ Decifrato</span>: {path}"
 
-#: src/sigillum/gui/app.py:2806
+#: src/sigillum/gui/app.py:2813
 msgid "No device configured."
 msgstr "Nessun dispositivo configurato."
 
-#: src/sigillum/gui/app.py:2817
+#: src/sigillum/gui/app.py:2824
 #, python-brace-format
 msgid "Opening credential failed: {ex}"
 msgstr "Apertura credenziale fallita: {ex}"
 
-#: src/sigillum/gui/app.py:2856
+#: src/sigillum/gui/app.py:2863
 msgid "Signed or timestamped file (.pdf, .p7m, .xml, .tsr, .tsd):"
 msgstr "File firmato o marcato (.pdf, .p7m, .xml, .tsr, .tsd):"
 
-#: src/sigillum/gui/app.py:2873
+#: src/sigillum/gui/app.py:2880
 msgid "Original file (for TSR):"
 msgstr "File originale (per TSR):"
 
-#: src/sigillum/gui/app.py:2888
+#: src/sigillum/gui/app.py:2895
 msgid "Import now"
 msgstr "Importa ora"
 
-#: src/sigillum/gui/app.py:2897
+#: src/sigillum/gui/app.py:2904
 msgid "Advanced options"
 msgstr "Opzioni aggiuntive"
 
-#: src/sigillum/gui/app.py:2902
+#: src/sigillum/gui/app.py:2909
 msgid "Additional trusted CA (.pem):"
 msgstr "CA di fiducia aggiuntiva (.pem):"
 
-#: src/sigillum/gui/app.py:2909
+#: src/sigillum/gui/app.py:2916
 msgid "TSA CA (.pem):"
 msgstr "CA della TSA (.pem):"
 
-#: src/sigillum/gui/app.py:2916
+#: src/sigillum/gui/app.py:2923
 msgid "Use the imported AgID TSL"
 msgstr "Usa la TSL AgID importata"
 
-#: src/sigillum/gui/app.py:2923
+#: src/sigillum/gui/app.py:2930
 msgid "Check revocation online (OCSP/CRL)"
 msgstr "Verifica la revoca online (OCSP/CRL)"
 
-#: src/sigillum/gui/app.py:2926
+#: src/sigillum/gui/app.py:2933
 msgid ""
 "Contact the CA when the signature carries no revocation data. Data embedded "
 "in an LT signature is always checked, offline."
@@ -2548,19 +2548,19 @@ msgstr ""
 "Contatta la CA quando la firma non porta dati di revoca. I dati incorporati "
 "in una firma LT sono sempre verificati, offline."
 
-#: src/sigillum/gui/app.py:2938 src/sigillum/gui/app.py:3392
+#: src/sigillum/gui/app.py:2945 src/sigillum/gui/app.py:3399
 msgid "Verify"
 msgstr "Verifica"
 
-#: src/sigillum/gui/app.py:2944
+#: src/sigillum/gui/app.py:2951
 msgid "Extract content…"
 msgstr "Estrai contenuto…"
 
-#: src/sigillum/gui/app.py:2946
+#: src/sigillum/gui/app.py:2953
 msgid "Extract the original document carried inside the .p7m"
 msgstr "Estrae il documento originale contenuto nel .p7m"
 
-#: src/sigillum/gui/app.py:2977
+#: src/sigillum/gui/app.py:2984
 #, python-brace-format
 msgid ""
 "<small>Trust store: <span foreground='#c33'>{cc} TSL not imported.</span></"
@@ -2569,18 +2569,18 @@ msgstr ""
 "<small>Trust store: <span foreground='#c33'>TSL {cc} non importata.</span></"
 "small>"
 
-#: src/sigillum/gui/app.py:2991
+#: src/sigillum/gui/app.py:2998
 #, python-brace-format
 msgid "<small>Trust store: {cc} TSL (import date unknown).</small>"
 msgstr "<small>Trust store: TSL {cc} (data import sconosciuta).</small>"
 
-#: src/sigillum/gui/app.py:2996
+#: src/sigillum/gui/app.py:3003
 #, python-brace-format
 msgid "<small>Trust store: {cc} TSL, primary imported {days} days ago.</small>"
 msgstr ""
 "<small>Trust store: TSL {cc}, primary importata {days} giorni fa.</small>"
 
-#: src/sigillum/gui/app.py:3001
+#: src/sigillum/gui/app.py:3008
 #, python-brace-format
 msgid ""
 "<small>Trust store: <span foreground='#c33'>{cc} TSL from {days} days ago — "
@@ -2589,151 +2589,151 @@ msgstr ""
 "<small>Trust store: <span foreground='#c33'>TSL {cc} di {days} giorni fa — "
 "aggiornala.</span></small>"
 
-#: src/sigillum/gui/app.py:3011
+#: src/sigillum/gui/app.py:3018
 msgid "<small><i>Refreshing AgID TSL…</i></small>"
 msgstr "<small><i>Aggiornamento TSL AgID in corso…</i></small>"
 
-#: src/sigillum/gui/app.py:3053
+#: src/sigillum/gui/app.py:3060
 msgid "Save extracted content"
 msgstr "Salva il contenuto estratto"
 
-#: src/sigillum/gui/app.py:3079
+#: src/sigillum/gui/app.py:3086
 #, python-brace-format
 msgid "Could not write {path}: {ex}"
 msgstr "Impossibile scrivere {path}: {ex}"
 
-#: src/sigillum/gui/app.py:3082
+#: src/sigillum/gui/app.py:3089
 #, python-brace-format
 msgid "Content extracted to {path}"
 msgstr "Contenuto estratto in {path}"
 
-#: src/sigillum/gui/app.py:3099
+#: src/sigillum/gui/app.py:3106
 #, python-brace-format
 msgid "Could not read {what}: {ex}"
 msgstr "Impossibile leggere {what}: {ex}"
 
-#: src/sigillum/gui/app.py:3102
+#: src/sigillum/gui/app.py:3109
 msgid "the CA"
 msgstr "la CA"
 
-#: src/sigillum/gui/app.py:3105
+#: src/sigillum/gui/app.py:3112
 msgid "the TSA CA"
 msgstr "la CA della TSA"
 
-#: src/sigillum/gui/app.py:3126
+#: src/sigillum/gui/app.py:3133
 msgid "Verifying a .tsr file requires the original file."
 msgstr "Per verificare un file .tsr serve il file originale."
 
-#: src/sigillum/gui/app.py:3131 src/sigillum/gui/app.py:3137
-#: src/sigillum/gui/app.py:3146
+#: src/sigillum/gui/app.py:3138 src/sigillum/gui/app.py:3144
+#: src/sigillum/gui/app.py:3153
 #, python-brace-format
 msgid "Verification failed: {ex}"
 msgstr "Verifica fallita: {ex}"
 
-#: src/sigillum/gui/app.py:3156
+#: src/sigillum/gui/app.py:3163
 msgid "No signature found."
 msgstr "Nessuna firma trovata."
 
-#: src/sigillum/gui/app.py:3177
+#: src/sigillum/gui/app.py:3184
 msgid "⚠ Modified after signing"
 msgstr "⚠ Modificato dopo la firma"
 
-#: src/sigillum/gui/app.py:3180
+#: src/sigillum/gui/app.py:3187
 msgid "Validation data appended after signing"
 msgstr "Dati di validazione aggiunti dopo la firma"
 
-#: src/sigillum/gui/app.py:3214
+#: src/sigillum/gui/app.py:3221
 #, python-brace-format
 msgid "Signature {n}"
 msgstr "Firma {n}"
 
-#: src/sigillum/gui/app.py:3222
+#: src/sigillum/gui/app.py:3229
 #, python-brace-format
 msgid "Signer: {value}"
 msgstr "Firmatario: {value}"
 
-#: src/sigillum/gui/app.py:3225
+#: src/sigillum/gui/app.py:3232
 #, python-brace-format
 msgid "Issuer: {value}"
 msgstr "Emittente: {value}"
 
-#: src/sigillum/gui/app.py:3228
+#: src/sigillum/gui/app.py:3235
 #, python-brace-format
 msgid "hash {hash}    signature {sig}    certificate {chain}"
 msgstr "hash {hash}    firma {sig}    certificato {chain}"
 
-#: src/sigillum/gui/app.py:3229 src/sigillum/gui/app.py:3230
+#: src/sigillum/gui/app.py:3236 src/sigillum/gui/app.py:3237
 msgid "KO"
 msgstr "KO"
 
-#: src/sigillum/gui/app.py:3231
+#: src/sigillum/gui/app.py:3238
 msgid "untrusted"
 msgstr "non fidato"
 
-#: src/sigillum/gui/app.py:3251
+#: src/sigillum/gui/app.py:3258
 #, python-brace-format
 msgid "ETSI EN 319 102-1: <span foreground='{color}'>{label}</span>"
 msgstr "ETSI EN 319 102-1: <span foreground='{color}'>{label}</span>"
 
-#: src/sigillum/gui/app.py:3274
+#: src/sigillum/gui/app.py:3281
 #, python-brace-format
 msgid "revocation: <span foreground='{color}'>{state}</span>"
 msgstr "revoca: <span foreground='{color}'>{state}</span>"
 
-#: src/sigillum/gui/app.py:3285
+#: src/sigillum/gui/app.py:3292
 #, python-brace-format
 msgid "Timestamp: {when}"
 msgstr "Marca temporale: {when}"
 
-#: src/sigillum/gui/app.py:3289
+#: src/sigillum/gui/app.py:3296
 #, python-brace-format
 msgid "TSA: {value}"
 msgstr "TSA: {value}"
 
-#: src/sigillum/gui/app.py:3292
+#: src/sigillum/gui/app.py:3299
 msgid "trusted TSA"
 msgstr "TSA fidata"
 
-#: src/sigillum/gui/app.py:3292
+#: src/sigillum/gui/app.py:3299
 msgid "untrusted TSA"
 msgstr "TSA non fidata"
 
-#: src/sigillum/gui/app.py:3396
+#: src/sigillum/gui/app.py:3403
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: src/sigillum/gui/app.py:3422
+#: src/sigillum/gui/app.py:3429
 msgid "Release page"
 msgstr "Pagina della release"
 
-#: src/sigillum/gui/app.py:3550
+#: src/sigillum/gui/app.py:3557
 #, python-brace-format
 msgid "Sigillum {new} is available — you are running {old}."
 msgstr "È disponibile Sigillum {new} — stai usando la {old}."
 
-#: src/sigillum/gui/app.py:3616
+#: src/sigillum/gui/app.py:3623
 msgid "✓ signature verified (LOTL-anchored)"
 msgstr "✓ firma verificata (ancorata a LOTL)"
 
-#: src/sigillum/gui/app.py:3618
+#: src/sigillum/gui/app.py:3625
 msgid "✓ signature verified (no LOTL)"
 msgstr "✓ firma verificata (senza LOTL)"
 
-#: src/sigillum/gui/app.py:3620
+#: src/sigillum/gui/app.py:3627
 msgid "⚠ signature not verified"
 msgstr "⚠ firma non verificata"
 
-#: src/sigillum/gui/app.py:3621
+#: src/sigillum/gui/app.py:3628
 #, python-brace-format
 msgid "{cc}: {n_sign} signing CAs, {n_tsa} TSA CAs — {sig}"
 msgstr "{cc}: {n_sign} CA firmatarie, {n_tsa} CA TSA — {sig}"
 
-#: src/sigillum/gui/app.py:3644
+#: src/sigillum/gui/app.py:3651
 #, python-brace-format
 msgid "TSL import failed: {msg}"
 msgstr "Importazione TSL fallita: {msg}"
 
-#: src/sigillum/gui/app.py:3709
+#: src/sigillum/gui/app.py:3716
 msgid "Sigillum can only open files on this computer."
 msgstr "Sigillum può aprire solo file presenti su questo computer."
 

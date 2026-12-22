@@ -1037,3 +1037,102 @@ def test_the_stamped_date_matches_the_signature_date(tmp_path, p12):
     expected = datetime.strptime(found.group(1).decode(), "%Y%m%d%H%M%S")
     expected = expected.replace(tzinfo=UTC)
     assert stamped.endswith(expected.astimezone().strftime("%Y-%m-%d %H:%M %Z"))
+
+
+# ---------------------------------------------------------------------------
+# The MIME package that makes Sigillum's own formats openable
+# ---------------------------------------------------------------------------
+
+PACKAGING = Path(__file__).resolve().parent.parent / "packaging" / "flatpak"
+MIME_XML = PACKAGING / "io.github.piuma.sigillum.xml"
+DESKTOP = PACKAGING / "io.github.piuma.sigillum.desktop"
+MIME_NS = "{http://www.freedesktop.org/standards/shared-mime-info}"
+
+
+def mime_types_defined() -> dict:
+    """Every type our MIME package defines, mapped to its element."""
+    import xml.etree.ElementTree as ET
+    # Our own file, committed in this repository — not input.
+    root = ET.parse(MIME_XML).getroot()  # noqa: S314
+    return {el.get("type"): el for el in root.findall(f"{MIME_NS}mime-type")}
+
+
+def desktop_mime_types() -> list[str]:
+    line = next(ln for ln in DESKTOP.read_text(encoding="utf-8").splitlines()
+                if ln.startswith("MimeType="))
+    return [t for t in line[len("MimeType="):].split(";") if t]
+
+
+def test_the_encrypted_container_matches_its_own_magic():
+    """The rule identifies a `.enc` by content, so if `_MAGIC` in crypto.py
+    ever changes, this file silently stops recognising anything Sigillum
+    writes — with no error anywhere to say so."""
+    from sigillum.core.crypto import encrypt_symmetric
+
+    element = mime_types_defined()["application/x-sigillum-encrypted"]
+    match = element.find(f"{MIME_NS}magic/{MIME_NS}match")
+    assert match.get("type") == "string"
+    assert match.get("offset") == "0"
+
+    declared = match.get("value").encode()
+    assert encrypt_symmetric(b"payload", "pw").startswith(declared)
+
+
+def test_the_container_rule_claims_no_extension():
+    """`.enc` belongs to no one, and a glob would claim every unrelated
+    tool's files — verified: with one, another tool's `.enc` was reported as
+    ours. The magic identifies our files whatever they are named."""
+    element = mime_types_defined()["application/x-sigillum-encrypted"]
+    assert element.find(f"{MIME_NS}glob") is None
+
+
+def test_every_declared_desktop_type_exists_somewhere():
+    """A type named in the desktop entry but defined nowhere is a menu entry
+    that never appears, and nothing else in the tree would notice."""
+    ours = set(mime_types_defined())
+    system = Path("/usr/share/mime/packages/freedesktop.org.xml")
+    if not system.is_file():  # pragma: no cover - depends on the machine
+        pytest.skip("shared-mime-info is not installed")
+    known = system.read_text(encoding="utf-8")
+
+    for declared in desktop_mime_types():
+        assert declared in ours or f'type="{declared}"' in known, (
+            f"{declared} is offered by the desktop entry but defined nowhere"
+        )
+
+
+def test_our_own_formats_are_offered_by_the_desktop_entry():
+    """Defining a type and then not listing it is the same failure the other
+    way round: the system knows what the file is and still offers nothing."""
+    offered = set(desktop_mime_types())
+    for declared in mime_types_defined():
+        assert declared in offered, f"{declared} is defined but never offered"
+
+
+@pytest.mark.parametrize("mime_type, suffix", [
+    ("application/timestamp-reply", "*.tsr"),
+    ("application/timestamped-data", "*.tsd"),
+    ("application/pkcs7-mime", "*.p7e"),
+])
+def test_the_timestamp_and_cms_globs_are_declared(mime_type, suffix):
+    element = mime_types_defined()[mime_type]
+    globs = {g.get("pattern") for g in element.findall(f"{MIME_NS}glob")}
+    assert suffix in globs
+
+
+def test_an_extensionless_container_still_opens_in_decrypt(tmp_path):
+    """The MIME rule identifies our container by its magic, so a file
+    manager will offer Sigillum for one with no extension at all. Routing by
+    extension alone would then answer with the Sign tab."""
+    from sigillum.core.crypto import encrypt_symmetric
+    path = tmp_path / "no-extension-at-all"
+    path.write_bytes(encrypt_symmetric(b"payload", "pw"))
+    assert app._tab_for_file(path) == "decrypt"
+
+
+def test_a_renamed_container_opens_in_decrypt(tmp_path):
+    """Content beats a misleading name, the same way the MIME rule does."""
+    from sigillum.core.crypto import encrypt_symmetric
+    path = tmp_path / "looks-like-a-document.pdf"
+    path.write_bytes(encrypt_symmetric(b"payload", "pw"))
+    assert app._tab_for_file(path) == "decrypt"

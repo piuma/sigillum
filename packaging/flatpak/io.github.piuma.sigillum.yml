@@ -166,6 +166,8 @@ modules:
         ${FLATPAK_DEST}/share/applications/io.github.piuma.sigillum.desktop
       - install -Dm644 packaging/flatpak/io.github.piuma.sigillum.metainfo.xml
         ${FLATPAK_DEST}/share/metainfo/io.github.piuma.sigillum.metainfo.xml
+      - install -Dm644 packaging/flatpak/io.github.piuma.sigillum.xml
+        ${FLATPAK_DEST}/share/mime/packages/io.github.piuma.sigillum.xml
       - install -Dm644 packaging/flatpak/io.github.piuma.sigillum.svg
         ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.piuma.sigillum.svg
     sources:

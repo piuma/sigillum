@@ -11,12 +11,13 @@ Icon=io.github.piuma.sigillum
 # subcommand, so a path alone would be rejected as an unknown one. With no
 # file, %f expands to nothing and this is the plain launch.
 #
-# Only types shared-mime-info already knows are listed. Sigillum's own
-# containers (.enc, .p7e, .tsr, .tsd) are read as text/plain by the system
-# and would need a MIME definition of their own before they could appear
-# here; claiming text/plain would put Sigillum in the "Open with" menu of
-# every text file on the machine.
-MimeType=application/pdf;application/pkcs7-mime;application/pkcs7-signature;application/xml;text/xml;
+# The first five come from shared-mime-info. The last three are defined by
+# io.github.piuma.sigillum.xml, installed alongside this file, because the
+# system does not know them: `.tsr` and `.tsd` have IANA-registered media
+# types that freedesktop.org.xml simply omits, and the encrypted container
+# is ours. Keep the two files in step — a type named here and defined
+# nowhere is a menu entry that never appears.
+MimeType=application/pdf;application/pkcs7-mime;application/pkcs7-signature;application/xml;text/xml;application/x-sigillum-encrypted;application/timestamp-reply;application/timestamped-data;
 Terminal=false
 Categories=Office;Security;
 Keywords=signature;sign;PAdES;CAdES;XAdES;timestamp;TSA;PKCS11;eIDAS;
