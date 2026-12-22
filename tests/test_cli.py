@@ -464,17 +464,32 @@ def test_symmetric_roundtrip_through_the_cli(capsys, tmp_path, monkeypatch):
 
 
 def test_symmetric_decrypt_with_the_wrong_password(capsys, tmp_path, monkeypatch):
+    """The container carries no authentication tag, so a wrong password is
+    caught only when the garbage it produces breaks the PKCS#7 padding —
+    about 255 times in 256. Asserting the exit code outright made this test
+    fail roughly one run in 256, and it did, in CI on Python 3.13.
+
+    What holds every time is that the original content does not come back.
+    See SECURITY.md; the limitation is in the format, not in the test.
+    """
+    payload = b"content"
     src = tmp_path / "secret.txt"
-    src.write_bytes(b"content")
+    src.write_bytes(payload)
     monkeypatch.setenv("SIGILLUM_PASSWORD", "right")
     code, out, _err = run(capsys, "encrypt", str(src))
     assert code == 0
     enc = Path(out.strip())
 
     monkeypatch.setenv("SIGILLUM_PASSWORD", "wrong")
-    code, _out, err = run(capsys, "decrypt", str(enc), "-o", str(tmp_path / "x"))
-    assert code == 1
-    assert err.strip()
+    recovered = tmp_path / "x"
+    code, _out, err = run(capsys, "decrypt", str(enc), "-o", str(recovered))
+    if code == 0:
+        assert recovered.read_bytes() != payload, (
+            "the wrong password recovered the original file"
+        )
+    else:
+        assert code == 1
+        assert err.strip()
 
 
 def test_asymmetric_roundtrip_through_the_cli(capsys, tmp_path, monkeypatch, p12):

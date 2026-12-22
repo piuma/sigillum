@@ -34,6 +34,13 @@ one.
 
 ### Fixed
 
+- The tests for a wrong password and for altered ciphertext no longer fail at
+  random. They asserted that decryption is rejected, which the format cannot
+  promise: the SIGILLUM container has no authentication tag, so a wrong
+  password is caught only when the garbage it produces breaks the PKCS#7
+  padding — about 255 times in 256. They now assert what does hold every
+  time, that the original content never comes back, and the odds of the
+  rejection itself are covered separately.
 - Visible signatures show the holder's name — givenName and surname from the
   certificate — instead of the whole RFC 4514 subject. On an Italian
   qualified certificate the subject runs to four unreadable lines, and the CN

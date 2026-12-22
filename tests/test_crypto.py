@@ -38,27 +38,56 @@ def test_symmetric_roundtrip_all_algorithms():
         print(f"OK {algo}: {len(blob)} byte (+{len(blob) - len(SAMPLE)} overhead)")
 
 
-def test_symmetric_wrong_password_fails():
+# The SIGILLUM container is AES-CBC with PKCS#7 padding and no authentication
+# tag, so a wrong password or an altered byte is noticed only when the garbage
+# it produces fails to parse as padding — which happens about 255 times out of
+# 256. These tests used to assert the rejection outright and so failed roughly
+# one run in 256; one of them finally did, in CI, on Python 3.13.
+#
+# What is guaranteed, every time, is that the original plaintext does not come
+# back. That is what they assert now, while still checking the error whenever
+# the rejection does happen. The limitation itself is documented in
+# SECURITY.md; removing it means authenticating the format, which changes it.
+
+def test_symmetric_wrong_password_never_returns_the_plaintext():
     blob = encrypt_symmetric(SAMPLE, "rightpass")
     try:
-        decrypt_symmetric(blob, "wrongpass")
+        recovered = decrypt_symmetric(blob, "wrongpass")
     except ValueError as ex:
         assert "password" in str(ex).lower() or "manomesso" in str(ex).lower()
-        print(f"OK wrong-password rejected: {ex}")
     else:
-        raise AssertionError("decifratura con password sbagliata avrebbe dovuto fallire")
+        assert recovered != SAMPLE, (
+            "the wrong password returned the original content"
+        )
 
 
-def test_symmetric_tampering_detected():
+def test_symmetric_tampering_never_returns_the_plaintext():
     blob = bytearray(encrypt_symmetric(SAMPLE, "passw0rd"))
     # Flip a bit somewhere in the ciphertext region (after the IV).
     blob[-10] ^= 0x01
     try:
-        decrypt_symmetric(bytes(blob), "passw0rd")
-    except ValueError as ex:
-        print(f"OK tampering detected: {ex}")
+        recovered = decrypt_symmetric(bytes(blob), "passw0rd")
+    except ValueError:
+        pass
     else:
-        raise AssertionError("manomissione non rilevata")
+        assert recovered != SAMPLE, "the altered ciphertext decrypted cleanly"
+
+
+def test_a_wrong_password_is_rejected_in_practice():
+    """The rejection is the normal path, even though it is not a certainty.
+
+    Sixteen independent attempts all slipping past the padding check has a
+    probability of about 256**-16, so this is deterministic in every sense
+    that matters, without pretending the guarantee is absolute.
+    """
+    rejected = 0
+    for i in range(16):
+        blob = encrypt_symmetric(SAMPLE, "rightpass")
+        try:
+            decrypt_symmetric(blob, f"wrongpass{i}")
+        except ValueError:
+            rejected += 1
+    assert rejected >= 14, f"only {rejected}/16 wrong passwords were rejected"
 
 
 def test_asymmetric_roundtrip_with_pkcs12():
@@ -112,8 +141,9 @@ def test_detect_format_unknown():
 
 if __name__ == "__main__":
     test_symmetric_roundtrip_all_algorithms()
-    test_symmetric_wrong_password_fails()
-    test_symmetric_tampering_detected()
+    test_symmetric_wrong_password_never_returns_the_plaintext()
+    test_symmetric_tampering_never_returns_the_plaintext()
+    test_a_wrong_password_is_rejected_in_practice()
     test_asymmetric_roundtrip_with_pkcs12()
     test_asymmetric_with_wrong_cert_fails()
     test_detect_format_unknown()
