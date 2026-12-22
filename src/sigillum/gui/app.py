@@ -30,6 +30,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Pango", "1.0")
+from cryptography import x509
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
 from sigillum.core.credentials import FileProvider, PKCS11Provider
@@ -52,6 +53,9 @@ from sigillum.core.signer import (
     Signer,
     SignOptions,
     XAdESSigner,
+    appearance_date,
+    appearance_lines,
+    signer_display_name,
 )
 from sigillum.i18n import _
 
@@ -124,7 +128,6 @@ DEFAULT_PKCS11_LIBS = [
 # about external services, not interface, and a test that watches them for
 # rot must be able to import them without GTK. Italian QTSAs require a
 # contract — signing against them fails without credentials.
-from datetime import UTC
 
 from sigillum.core.timestamp import TSA_PRESETS
 
@@ -778,19 +781,6 @@ class SettingsView(Gtk.Box):
 
     # ----- signature preview -----
 
-    @staticmethod
-    def _extract_cn(rfc4514_subject: str) -> str:
-        """Pull just the CN= attribute from an RFC 4514 subject string."""
-        if not rfc4514_subject:
-            return ""
-        # CN values can contain commas if escaped (`\,`); for Italian certs
-        # they don't, so a simple split is fine.
-        for raw_part in rfc4514_subject.split(","):
-            part = raw_part.strip()
-            if part.upper().startswith("CN="):
-                return part[3:].strip()
-        return ""
-
     def _refresh_preview(self):
         """Reload the logo pixbuf from disk and redraw the preview."""
         path = self._vis_sig_image.get_filename()
@@ -804,7 +794,6 @@ class SettingsView(Gtk.Box):
         self._sig_preview.queue_draw()
 
     def _on_draw_sig_preview(self, area: Gtk.DrawingArea, cr) -> bool:
-        from datetime import datetime
 
         w = area.get_allocated_width()
         h = area.get_allocated_height()
@@ -836,15 +825,21 @@ class SettingsView(Gtk.Box):
                 cr.paint()
             text_x = pad + target_w + 6
 
-        # Sample text. Use the CN of the configured cert if we have it cached
-        # in settings (no network/PIN required), otherwise a placeholder.
-        cn = self._extract_cn(load_settings().pkcs11_cert_subject) or _("Name Surname")
-        date = datetime.now(UTC).astimezone().strftime("%Y-%m-%d %H:%M %Z")
-        lines = [
-            (_("Digitally signed by:"), False),
-            (cn, True),
-            (f"Data: {date}", False),
-        ]
+        # The text comes from the same functions that build the real stamp,
+        # so the preview cannot drift from the PDF again. The subject is the
+        # one cached in settings, which costs no PIN and no token access;
+        # `from_rfc4514_string` turns it back into the Name those functions
+        # expect, and round-trips the numeric OIDs Italian certificates use
+        # for givenName and surname.
+        name = _("Name Surname")
+        cached = load_settings().pkcs11_cert_subject
+        if cached:
+            with suppress(ValueError):
+                name = signer_display_name(x509.Name.from_rfc4514_string(cached))
+        text = appearance_lines(name, appearance_date())
+        # Only the name is emphasised; the real stamp has no bold, but the
+        # preview is about placement and length, not typography.
+        lines = [(line, i == 1) for i, line in enumerate(text)]
         cr.set_source_rgb(0.1, 0.1, 0.1)
         cr.select_font_face("sans", cairo.FONT_SLANT_NORMAL,
                             cairo.FONT_WEIGHT_NORMAL)

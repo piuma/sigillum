@@ -34,6 +34,23 @@ one.
 
 ### Fixed
 
+- Visible signatures show the holder's name — givenName and surname from the
+  certificate — instead of the whole RFC 4514 subject. On an Italian
+  qualified certificate the subject runs to four unreadable lines, and the CN
+  alone is the fiscal code joined to the certificate serial; neither is any
+  use to the person receiving the document.
+- The signature-box preview now shows what the PDF will actually say. It was
+  drawn by hand and had drifted: it showed the CN where the stamp showed the
+  whole subject, and labelled the date with a hardcoded Italian string that
+  appeared even in an English interface. Preview and stamp share one
+  implementation.
+- A logo no longer changes the name in the stamp. With one attached the text
+  came from endesive's own toggles, which render the bare CN under labels
+  hardcoded in English, so the same certificate was shown differently
+  depending on an unrelated option.
+- The date in the stamp is the one the signature claims. It came from a
+  second clock reading, taken after the one written to the signature
+  dictionary's `/M`, so across a minute boundary the two disagreed.
 - README: the PyPI instructions now say to install the distribution's GTK
   packages first. `pip install sigillum` on a machine without them tries to
   build PyGObject from source and fails with a `meson` error naming `cairo`

@@ -29,6 +29,7 @@ by environment variable, which outranks the setting.
 from __future__ import annotations
 
 import sys
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -859,3 +860,180 @@ def test_the_desktop_entry_passes_the_file_through():
     # Sigillum would otherwise appear in the "Open with" menu of every text
     # file on the machine.
     assert "text/plain" not in declared
+
+
+# ---------------------------------------------------------------------------
+# The signature-box preview must say what the PDF will say
+# ---------------------------------------------------------------------------
+
+def test_the_preview_and_the_stamp_share_one_implementation():
+    """The preview used to be drawn by hand and had drifted from the stamp:
+    it showed the CN where the PDF showed the whole DN, and labelled the date
+    with a hardcoded Italian string. Both now come from `appearance_lines`."""
+    from sigillum.core.signer import appearance_lines
+    assert app.appearance_lines is appearance_lines
+
+
+def stamp_text(pdf: Path) -> str:
+    """The text drawn inside the visible signature, decoded.
+
+    Two traps, both of which make a careless assertion pass whatever the
+    stamp actually says. endesive writes the text as UTF-16BE glyph codes
+    inside PDF string literals, so searching the file for a name as plain
+    bytes finds nothing; and `(...)` byte runs occur all over a PDF,
+    compressed image data included, so the search has to be confined to the
+    one stream holding the text operators.
+    """
+    import re
+    import zlib
+    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream",
+                             pdf.read_bytes(), re.DOTALL):
+        raw = match.group(1)
+        with suppress(zlib.error):
+            raw = zlib.decompress(raw)
+        if b"BT" in raw and b"Tj" in raw:
+            drawn = re.findall(rb"\((.*?)\)\s*Tj", raw, re.DOTALL)
+            return "\n".join(s.decode("utf-16-be", errors="replace")
+                              for s in drawn)
+    raise AssertionError("no text-bearing stream in the signed PDF")
+
+
+def sign_visibly(source: Path, signed: Path, p12: Path, **opts) -> Path:
+    from sigillum.core.credentials import FileProvider
+    from sigillum.core.signer import SignOptions
+    cred = FileProvider(p12).unlock(str(p12), "test")
+    PAdESSigner().sign(
+        input_path=source, output_path=signed, credential=cred,
+        options=SignOptions(level=SignatureLevel.B, visible=True, **opts),
+    )
+    return signed
+
+
+def test_a_signed_pdf_shows_the_holders_name_not_the_dn(tmp_path, p12):
+    """An Italian qualified certificate puts the fiscal code and the
+    certificate serial in the CN, and the readable name in givenName and
+    surname. The person receiving the document needs a name, not a subject."""
+    from fixtures import make_minimal_pdf
+
+    from sigillum.core.credentials import FileProvider
+    from sigillum.core.signer import signer_display_name
+
+    source = tmp_path / "letter.pdf"
+    source.write_bytes(make_minimal_pdf())
+    signed = sign_visibly(source, tmp_path / "letter-signed.pdf", p12)
+
+    cred = FileProvider(p12).unlock(str(p12), "test")
+    drawn = stamp_text(signed)
+    assert signer_display_name(cred.certificate.subject) in drawn
+    # The whole RFC 4514 subject is what used to be stamped — in the bug
+    # report, four unreadable lines of it.
+    assert cred.certificate.subject.rfc4514_string() not in drawn
+    assert "Digitally signed by:" in drawn
+
+
+def test_the_logo_variant_stamps_the_same_text(tmp_path, p12):
+    """The same certificate used to show a different name depending on
+    whether a logo was attached: with one, endesive rendered the bare CN
+    under its own English labels."""
+    from fixtures import make_minimal_pdf
+    from PIL import Image
+    logo = tmp_path / "logo.png"
+    Image.new("RGB", (40, 20), "white").save(logo)
+    source = tmp_path / "letter.pdf"
+    source.write_bytes(make_minimal_pdf())
+
+    plain = sign_visibly(source, tmp_path / "a.pdf", p12)
+    with_logo = sign_visibly(source, tmp_path / "b.pdf", p12,
+                             signature_image=str(logo))
+
+    # The clock may tick between the two signatures; compare the lines that
+    # do not carry a timestamp.
+    def without_date(text):
+        return [ln for ln in text.splitlines() if not ln.startswith("Date:")]
+
+    assert without_date(stamp_text(plain)) == without_date(stamp_text(with_logo))
+
+
+@pytest.mark.parametrize("given, surname, cn, expected", [
+    ("DANILO", "ABBASCIANO", "BBSDNL82T27I838U/6120043", "DANILO ABBASCIANO"),
+    ("", "", "Mario Rossi", "Mario Rossi"),
+    ("DANILO", "", "fallback", "DANILO"),
+    ("", "ABBASCIANO", "fallback", "ABBASCIANO"),
+])
+def test_signer_display_name_prefers_the_readable_attributes(
+    given, surname, cn, expected,
+):
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID
+
+    from sigillum.core.signer import signer_display_name
+
+    attrs = [x509.NameAttribute(NameOID.COMMON_NAME, cn)]
+    if given:
+        attrs.append(x509.NameAttribute(NameOID.GIVEN_NAME, given))
+    if surname:
+        attrs.append(x509.NameAttribute(NameOID.SURNAME, surname))
+    assert signer_display_name(x509.Name(attrs)) == expected
+
+
+def test_signer_display_name_survives_a_subject_with_neither():
+    """A certificate with no CN and no name attributes must still produce a
+    line rather than a blank one."""
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID
+
+    from sigillum.core.signer import signer_display_name
+
+    subject = x509.Name([x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Acme")])
+    assert signer_display_name(subject) == subject.rfc4514_string()
+
+
+def test_the_real_italian_subject_round_trips_into_a_name():
+    """The preview rebuilds the Name from the subject cached in settings.
+    Italian certificates render givenName and surname as numeric OIDs, which
+    `from_rfc4514_string` has to read back."""
+    from cryptography import x509
+
+    from sigillum.core.signer import signer_display_name
+
+    dn = ("CN=BBSDNL82T27I838U/6120043728575004.ISllNtx7W8ukAvjMoXrtksIIen4=,"
+          "2.5.4.42=DANILO,2.5.4.4=ABBASCIANO,OU=REGIONE LAZIO,"
+          "O=Actalis S.p.A.,C=IT")
+    assert signer_display_name(x509.Name.from_rfc4514_string(dn)) == "DANILO ABBASCIANO"
+
+
+def test_the_date_label_goes_through_gettext():
+    """The preview hardcoded `f"Data: {date}"`, so it said Italian in an
+    English interface and could never be translated into anything else."""
+    from sigillum.core.signer import appearance_date, appearance_lines
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert '"Data: ' not in source and "'Data: " not in source
+
+    lines = appearance_lines("Mario Rossi", appearance_date())
+    assert lines[1] == "Mario Rossi"
+    assert lines[2].endswith(appearance_date()[-3:])  # the timezone survived
+    assert len(lines) == 3
+    assert appearance_lines("x", "d", "perché")[-1].endswith("perché")
+
+
+def test_the_stamped_date_matches_the_signature_date(tmp_path, p12):
+    """The stamp used to read its own `datetime.now()`, taken after the one
+    written to /M, so across a minute boundary the visible date and the
+    signature disagreed about when the document was signed."""
+    import re
+
+    from fixtures import make_minimal_pdf
+    source = tmp_path / "letter.pdf"
+    source.write_bytes(make_minimal_pdf())
+    signed = sign_visibly(source, tmp_path / "letter-signed.pdf", p12)
+
+    stamped = next(ln for ln in stamp_text(signed).splitlines()
+                   if ln.startswith("Date:"))
+    # /M holds `D:YYYYMMDDHHMMSS+00'00'` in UTC, with the colon written as
+    # the octal escape \\072 that PDF string syntax requires. The stamp is in
+    # local time, so compare the instant and not the digits.
+    found = re.search(rb"/M\s*\(D\\072(\d{14})", signed.read_bytes())
+    assert found is not None, "no /M entry in the signature dictionary"
+    expected = datetime.strptime(found.group(1).decode(), "%Y%m%d%H%M%S")
+    expected = expected.replace(tzinfo=UTC)
+    assert stamped.endswith(expected.astimezone().strftime("%Y-%m-%d %H:%M %Z"))

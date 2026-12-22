@@ -60,6 +60,59 @@ class SignOptions:
             raise ValueError(_("level {level} requires a TSA URL").format(level=self.level.value))
 
 
+def signer_display_name(subject) -> str:
+    """The name to show in a visible signature, from an `x509.Name`.
+
+    Italian qualified certificates put the holder's name in givenName
+    (2.5.4.42) and surname (2.5.4.4), and use the CN for an identifier built
+    from the fiscal code and the certificate serial —
+    ``BBSDNL82T27I838U/6120043728575004.ISllNtx7…``. Neither the CN nor the
+    full DN is readable by the person receiving the document, which is who
+    the visible appearance is *for*, so the two name attributes win when the
+    certificate carries them.
+
+    Falls back to the CN, and then to the whole subject, so a certificate
+    laid out differently still shows something rather than a blank line.
+    """
+    from cryptography.x509.oid import NameOID
+
+    def first(oid) -> str:
+        found = subject.get_attributes_for_oid(oid)
+        return str(found[0].value).strip() if found else ""
+
+    given, surname = first(NameOID.GIVEN_NAME), first(NameOID.SURNAME)
+    if given and surname:
+        return f"{given} {surname}"
+    return given or surname or first(NameOID.COMMON_NAME) or subject.rfc4514_string()
+
+
+def appearance_date(moment=None) -> str:
+    """The timestamp as the visible signature shows it, in local time."""
+    from datetime import datetime
+
+    return (moment or datetime.now(UTC)).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+
+
+def appearance_lines(name: str, date: str, reason: str = "") -> list[str]:
+    """The text of a visible signature, as the reader of the PDF sees it.
+
+    The single source of truth for that text. It used to be written out
+    three times — here, again for the logo variant via endesive's own
+    `display` toggles, and a third time by the GUI preview — and the three
+    had drifted: the preview showed the CN where the PDF showed the whole
+    DN, and labelled the date with a hardcoded Italian string that ignored
+    the user's language entirely.
+    """
+    lines = [
+        _("Digitally signed by:"),
+        name,
+        _("Date: {date}").format(date=date),
+    ]
+    if reason:
+        lines.append(_("Reason: {reason}").format(reason=reason))
+    return lines
+
+
 def _add_visible_appearance(dct, input_path, credential, options, signing_date_pdf):
     """Mutate the endesive signing dict to draw a visible appearance stamp.
 
@@ -128,32 +181,50 @@ def _add_visible_appearance(dct, input_path, credential, options, signing_date_p
         img_path = Path(options.signature_image)
         if not img_path.is_file():
             raise ValueError(_("image file not found: {path}").format(path=img_path))
-        display = ["CN", "date"]
-        if options.reason:
-            display.append("reason")
+        # `display` as a string becomes the whole text block (endesive's
+        # pdf/cms.py: `if isinstance(toggles, str): sig["text"] = toggles`).
+        # Handing over the finished text, rather than the ["CN", "date"]
+        # toggles, is what keeps the logo variant saying the same thing as
+        # the text-only one: endesive's toggles render the bare CN under
+        # labels hardcoded in English, so the same certificate used to show
+        # a different name depending on whether a logo was attached.
+        # `labels` is deliberately absent: it only applies to the toggle
+        # form, and endesive ignores it once `text` is set.
         dct["signature_appearance"] = {
             "icon": str(img_path),
-            "labels": True,
-            "display": display,
+            "display": _appearance_text(credential, options, signing_date_pdf),
             "border": 0,
             "outline": [0, 0, 0],
         }
     else:
         # Text-only stamp.
-        from datetime import datetime
-        human_date = datetime.now(UTC).astimezone().strftime(
-            "%Y-%m-%d %H:%M %Z"
-        )
-        subject = credential.certificate.subject.rfc4514_string()
-        lines = [
-            _("Digitally signed by:"),
-            subject,
-            _("Date: {date}").format(date=human_date),
-        ]
-        if options.reason:
-            lines.append(_("Reason: {reason}").format(reason=options.reason))
-        dct["signature"] = "\n".join(lines)
+        dct["signature"] = _appearance_text(credential, options, signing_date_pdf)
         dct["text"] = {"wraptext": True, "fontsize": 8, "linespacing": 1.2}
+
+
+def _appearance_text(credential, options, signing_date_pdf: str) -> str:
+    """The stamp text, dated from the same instant the signature claims.
+
+    The visible date used to come from a second `datetime.now()`, read a
+    moment after the one written to the signature dictionary's /M entry, so
+    across a minute boundary the stamp and the signature disagreed about
+    when the document was signed.
+    """
+    return "\n".join(appearance_lines(
+        signer_display_name(credential.certificate.subject),
+        appearance_date(_parse_pdf_date(signing_date_pdf)),
+        options.reason or "",
+    ))
+
+
+def _parse_pdf_date(value: str):
+    """`D:YYYYMMDDHHMMSS+00'00'` back to a datetime, or None if unreadable."""
+    from contextlib import suppress
+    from datetime import datetime
+
+    with suppress(ValueError, TypeError):
+        return datetime.strptime(value[2:16], "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+    return None
 
 
 def _cades_signed_attrs(cert_der: bytes, signing_time):
