@@ -477,12 +477,18 @@ class CAdESSigner(Signer):
 
 
 def _hash_by_name(name: str):
+    """Map a hash name to a `cryptography` algorithm, for signing only.
+
+    SHA-1 is deliberately absent. Signing is the one use where SHA-1 is
+    genuinely broken — the attacker prepares two documents together and
+    gets one of them signed, which a collision is enough for — and it is
+    not acceptable for a qualified signature under ETSI TS 119 312. This
+    used to carry a SHA-1 branch described as reachable "only if the
+    caller asks for it explicitly"; no caller could, since every signing
+    path hardcodes sha256. Verification still accepts SHA-1, on purpose:
+    see SECURITY.md.
+    """
     algo = name.lower()
-    if algo == "sha1":
-        # Reachable only if the caller asks for it explicitly. Kept for
-        # interoperability with old material; SHA-1 is not acceptable for
-        # a qualified signature under ETSI TS 119 312.
-        return hashes.SHA1()  # noqa: S303
     if algo == "sha256":
         return hashes.SHA256()
     if algo == "sha384":

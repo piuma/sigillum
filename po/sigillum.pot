@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-23 14:22+0100\n"
+"POT-Creation-Date: 2026-12-23 17:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -871,48 +871,48 @@ msgid ""
 "interrupted."
 msgstr ""
 
-#: src/sigillum/core/credentials.py:102
+#: src/sigillum/core/credentials.py:103
 #, python-brace-format
 msgid "unsupported hash algorithm: {hashalgo}"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:176
+#: src/sigillum/core/credentials.py:177
 msgid "no PKCS#11 token plugged in"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:179
+#: src/sigillum/core/credentials.py:180
 #, python-brace-format
 msgid "slot {slot} not available (present: {slots})"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:198
+#: src/sigillum/core/credentials.py:199
 msgid "invalid composite id: {id!r}"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:272
+#: src/sigillum/core/credentials.py:273
 #, python-brace-format
 msgid "certificate {id} not found on token"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:280
+#: src/sigillum/core/credentials.py:281
 #, python-brace-format
 msgid "private key for {id} not found on token"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:319
+#: src/sigillum/core/credentials.py:320
 #, python-brace-format
 msgid "unsupported extension: {suffix}"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:325
+#: src/sigillum/core/credentials.py:326
 msgid "(unlock the file to see the details)"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:339
+#: src/sigillum/core/credentials.py:340
 msgid "PKCS#12 has no private key or certificate"
 msgstr ""
 
-#: src/sigillum/core/credentials.py:351
+#: src/sigillum/core/credentials.py:352
 #, python-brace-format
 msgid "private key not found in the PEM nor in {name}"
 msgstr ""
@@ -1261,21 +1261,21 @@ msgid "image file not found: {path}"
 msgstr ""
 
 #: src/sigillum/core/signer.py:331 src/sigillum/core/signer.py:415
-#: src/sigillum/core/signer.py:525
+#: src/sigillum/core/signer.py:531
 #, python-brace-format
 msgid "signature level {level} not yet supported"
 msgstr ""
 
-#: src/sigillum/core/signer.py:492
+#: src/sigillum/core/signer.py:498
 #, python-brace-format
 msgid "unsupported hash algorithm: {name}"
 msgstr ""
 
-#: src/sigillum/core/signer.py:503
+#: src/sigillum/core/signer.py:509
 msgid "private key not available"
 msgstr ""
 
-#: src/sigillum/core/signer.py:513
+#: src/sigillum/core/signer.py:519
 msgid "unsupported key type for XAdES: {kind!r}"
 msgstr ""
 

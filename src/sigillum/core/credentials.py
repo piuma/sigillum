@@ -78,8 +78,9 @@ class _PKCS11HSM:
     is "always" (re-auth on every sign).
     """
 
+    # No CKM_SHA1_RSA_PKCS: we never sign with SHA-1, and an unknown name
+    # raises below rather than silently picking something weaker.
     _MECH_BY_HASH: ClassVar[dict[str, str]] = {
-        "sha1": "CKM_SHA1_RSA_PKCS",
         "sha256": "CKM_SHA256_RSA_PKCS",
         "sha384": "CKM_SHA384_RSA_PKCS",
         "sha512": "CKM_SHA512_RSA_PKCS",

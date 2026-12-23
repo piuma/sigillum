@@ -160,10 +160,45 @@ that does answer repeated decryption queries, that reasoning no longer holds.
 
 ### Signing and hash algorithms
 
-SHA-256 is the default everywhere. SHA-1 is reachable only if explicitly
-requested, is never selected automatically, and is not acceptable for a
-qualified signature under ETSI TS 119 312 — it remains available only to
-interoperate with old material.
+**Sigillum never signs with SHA-1.** All three signing paths — PAdES, CAdES
+and XAdES — use SHA-256, and there is no option, flag or setting that
+changes this. An earlier version of this section claimed SHA-1 was
+"reachable only if explicitly requested"; that was wrong, because nothing
+could request it, and the two unreachable code paths behind the claim have
+since been removed.
+
+**Verification still accepts SHA-1, deliberately.** The two cases are not
+symmetric, and the asymmetry is the whole point:
+
+- *Signing* is where SHA-1 is genuinely broken. The attacker prepares two
+  documents together and gets one of them signed; a **collision** is enough,
+  and chosen-prefix collisions have been practical since 2020. SHA-1 is also
+  not acceptable for a qualified signature under ETSI TS 119 312.
+- *Verifying* an old signature would require a **second preimage** — a
+  different document matching an existing hash — which nobody knows how to
+  produce. Refusing here would report a decade-old, mathematically sound
+  signature as broken, which is a false answer, not a safe one.
+
+SHA-1 therefore remains accepted when reading XAdES signatures signed with
+`rsa-sha1`, RFC 3161 timestamps whose `message_imprint` uses it, and Trusted
+Lists still published with SHA-1 digests.
+
+One of these is not a security use at all. In an OCSP response, the CertID's
+`issuerNameHash` and `issuerKeyHash` are **identifiers**, not protection:
+they say which CA the response is about, because serial numbers are unique
+only per issuer. RFC 5019 prescribes SHA-1 for them and essentially every
+responder complies, so refusing it would disable revocation checking
+everywhere while defending against nothing — the response's authenticity is
+established by the responder's signature, which is checked separately.
+Sigillum sends its own OCSP requests with SHA-256; it accepts SHA-1 CertIDs
+in responses embedded in signatures produced by other tools.
+
+Known gap: a verification result does not yet report *which* algorithm was
+used, so a caller cannot distinguish a SHA-256 signature from a SHA-1 one
+that is valid but would not meet today's requirements. The EU DSS validator
+handles this by downgrading rather than refusing
+(`INDETERMINATE` / `CRYPTO_CONSTRAINTS_FAILURE`); Sigillum does not yet
+report the distinction at all.
 
 ### What verification does and does not tell you
 

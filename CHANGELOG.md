@@ -42,6 +42,20 @@ one.
   made while no `.enc` written by this software existed outside testing, so
   there was no population of real files to warn about.
 
+- The two unreachable SHA-1 signing paths are gone: the `sha1` branch in the
+  signer's hash lookup and the `CKM_SHA1_RSA_PKCS` PKCS#11 mechanism. No
+  behaviour changes, because nothing could reach either — PAdES, CAdES and
+  XAdES all hardcode SHA-256 and no option exposes a choice. SECURITY.md
+  described SHA-1 as "reachable only if explicitly requested", which was
+  simply untrue, and has been rewritten to state plainly that Sigillum never
+  signs with SHA-1 and to explain why verification still accepts it. The
+  short version: signing is broken by a collision, which is practical;
+  verifying an existing signature would need a second preimage, which is not.
+  Refusing SHA-1 on the verification side would report sound decade-old
+  signatures as broken, and in OCSP — where SHA-1 identifies the issuer
+  rather than protecting anything — it would disable revocation checking
+  against every responder while defending against nothing.
+
 ### Added
 
 - Sigillum's own formats are registered with the system, so the file manager
