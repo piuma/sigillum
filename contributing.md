@@ -172,8 +172,8 @@ crypto.py # symmetric (AES/3DES/Blowfish) + asymmetric (CMS EnvelopedData) encry
 detection.py # auto-detection token + PKCS#11 driver
 settings.py # configuration persistence (JSON in XDG_CONFIG)
 signer.py # PAdES/CAdES/XAdES signing + visible appearance
-timestamp.py # standalone TSR timestamp (RFC 3161) + TSD (ETSI TS 119 422)
-tsa.py # TSA stub (timestamping in signatures goes from end-to-end)
+timestamp.py # standalone TSR timestamp (RFC 3161) + TSD (ETSI TS 119 422);
+              # the timestamp *inside* a signature is endesive's, not ours
 tsl.py # download and parse TSL AgID
 verifier.py # verification + chain walker (PAdES/CAdES/XAdES + TSA)
 gui/

@@ -33,7 +33,6 @@ It supports credentials from files (PKCS#12) and hardware tokens via PKCS#11 (Yu
 Current limitations:
 
 - LTA levels not yet implemented in the signer
-- The `sigillum.core.tsa` module is a stub: signature timestamping is passed through `endesive`; The standalone timestamp (`.tsr` / `.tsd`) is in `sigillum.core.timestamp`
 
 [Contributing Guide](contributing.md)
 
