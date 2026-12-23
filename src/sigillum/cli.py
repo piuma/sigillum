@@ -1073,6 +1073,10 @@ def _add_tsa_flags(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    # Imported here, not at module scope, to keep `sigillum --help` from
+    # pulling in asn1crypto and the credential stack just to print usage.
+    from .core.crypto import SYMMETRIC_NAMES
+
     p = argparse.ArgumentParser(
         prog="sigillum",
         description=_("Sign, verify, timestamp and encrypt documents."),
@@ -1163,8 +1167,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_enc.add_argument("-o", "--output", help=_("output encrypted file"))
     p_enc.add_argument("--mode", choices=["sym", "asym"], default="sym",
                        help=_("symmetric (password) or asymmetric (certificate)"))
+    # Taken from the core rather than spelled out again: the list used to be a
+    # literal here and went stale the moment 3DES and Blowfish were retired,
+    # leaving argparse advertising ciphers encrypt_symmetric would refuse.
     p_enc.add_argument("--algo", default="AES-256",
-                       choices=["AES-256", "AES-128", "3DES", "Blowfish"],
+                       choices=list(SYMMETRIC_NAMES),
                        help=_("symmetric algorithm (default: AES-256)"))
     p_enc.add_argument("--recipient",
                        help=_("recipient certificate (.p12/.pem file); "

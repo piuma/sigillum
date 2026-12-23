@@ -18,7 +18,7 @@ It supports credentials from files (PKCS#12) and hardware tokens via PKCS#11 (Yu
 - CAdES Level B and T Signature (`.p7m` Enveloping)
 - XAdES Level B and T Signature (enveloped in XML)
 - Standalone Timestamp of any file: `.tsr` (evidence only, requires the original for verification) or `.tsd` (self-consistent ETSI TS 119 422 envelope with content + embedded evidence)
-- Encryption of file in four ways: symmetric with password (AES-256/AES-128/3DES/Blowfish in CBC + PKCS#7 + PBKDF2-SHA256), asymmetric against the configured certificate (token or file), asymmetric against a certificate from a PKCS#12 file
+- Encryption of file in four ways: symmetric with password (AES-256-GCM or AES-128-GCM + PBKDF2-SHA256, authenticated), asymmetric against the configured certificate (token or file), asymmetric against a certificate from a PKCS#12 file
 - Verification of PAdES/CAdES/XAdES signatures and timestamps `.tsr` / `.tsd` with separate checks for hash, signature, signer chain, timestamp, TSA chain
 - **Visible signature** on PDF: preset angle, page, optional logo, and graphical selection of the frame with the mouse on the PDF preview
 - **Auto-detection** of the PKCS#11 token + compatible driver
@@ -282,7 +282,7 @@ sigillum verify <file> [--original FILE] [--trusted CA.pem] [--tsa-trusted CA.pe
 [--check-revocation] [--json]
 sigillum extract <file.p7m> [-o OUT] [--shallow]
 sigillum timestamp <file> [-o OUT] [--format tsr|tsd] [--tsa URL …]
-sigillum encrypt <file> [-o OUT] [--mode sym|asym] [--algo AES-256|AES-128|3DES|Blowfish] 
+sigillum encrypt <file> [-o OUT] [--mode sym|asym] [--algo AES-256|AES-128] 
 [--recipient CERT.p12]
 sigillum decrypt <file> [-o OUT] [--cert P12 | --lib LIB --cert-id ID]
 sigillum tsl-import
@@ -513,18 +513,18 @@ Sigillum encrypts one or more files with four modes, accessible from the **Encry
 
 ### Symmetric with password
 
-Container in **SIGILLUM** format (custom, well-defined): magic `SIGILLUM` + version + algorithm name + salt (16B) + IV + ciphertext. Key derivation via **PBKDF2-SHA256 with 600,000 iterations** (NIST SP 800-132 2024 recommendation). **PKCS#7** padding, **CBC** mode.
+Container in **SIGILLUM** format (custom, well-defined), version 2: magic `SIGILLUM` + version + algorithm name + salt (16B) + nonce (12B) + ciphertext + GCM tag. Key derivation via **PBKDF2-SHA256 with 600,000 iterations** (NIST SP 800-132 2024 recommendation). **AES-GCM**, with the header authenticated as associated data — so a modified file is rejected, and a wrong password is detected with certainty rather than by a padding heuristic.
 
 Selectable algorithms:
 
-| Algorithm | Key | Block | Note |
-|---|---|---|---|
-| **AES-256** *(default)* | 256 bit | 128 bit | recommended |
-| **AES-128** | 128 bit | 128 bit | fastest,Adequate security |
-| **3DES** | 168 effective bits | 64 bits | legacy, accepted for interop |
-| **Blowfish** | 128 bits | 64 bits | legacy |
+| Algorithm | Key | Note |
+|---|---|---|
+| **AES-256-GCM** *(default)* | 256 bit | recommended |
+| **AES-128-GCM** | 128 bit | faster, adequate security |
 
 Output: `<original>.enc`.
+
+**Version 1 containers** (AES/3DES/Blowfish in CBC + PKCS#7, written by Sigillum 0.2.x) are still decrypted, silently, so no existing file becomes unreadable. They are never written again, and they are not authenticated — see [SECURITY.md](SECURITY.md). 3DES and Blowfish were removed from the menu: both have 64-bit blocks and both are deprecated.
 
 ### Asymmetric (CMS EnvelopedData)
 

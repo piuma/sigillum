@@ -2354,8 +2354,8 @@ class MarkView(Gtk.Box):
 class CryptView(Gtk.Box):
     """Encrypt/decrypt one or more files in four modes:
 
-      1. Symmetric with password (AES-256-CBC + PKCS#7 + PBKDF2)
-      2. Symmetric with selectable algorithm (AES-128/256, 3DES, Blowfish)
+      1. Symmetric with password (AES-256-GCM + PBKDF2)
+      2. Symmetric with selectable algorithm (AES-128-GCM)
       3. Asymmetric to the cert configured in Settings
       4. Asymmetric to a cert from a PKCS#12 file
 

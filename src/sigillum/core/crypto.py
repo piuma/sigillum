@@ -4,11 +4,19 @@
 
 Four modes are supported:
 
-  1. **Symmetric AES-256-CBC + PKCS#7 padding + PBKDF2-SHA256** — the
-     default password-based mode. Output container starts with magic
-     `SIGILLUM` followed by version, algorithm name, salt, IV, ciphertext.
-  2. **Symmetric with selectable algorithm** (AES-128, AES-256, 3DES,
-     Blowfish) — same container, different cipher.
+  1. **Symmetric AES-256-GCM + PBKDF2-SHA256** — the default password-based
+     mode. Output container starts with magic `SIGILLUM` followed by version,
+     algorithm name, salt, nonce, then ciphertext with the GCM tag appended.
+     The whole header is authenticated as associated data, so neither the
+     content nor what the file claims to be can be altered undetected.
+  2. **Symmetric with selectable algorithm** (AES-128-GCM) — same container,
+     shorter key.
+
+Container version 1 (AES/3DES/Blowfish in CBC with PKCS#7 padding) is still
+read, so files written by Sigillum 0.2.x keep opening, but it is never
+written again. It offered confidentiality without authentication: a v1 file
+is malleable, and a wrong password is only caught when the padding happens
+not to parse — about 255 times out of 256. See SECURITY.md.
   3. **Asymmetric with a recipient certificate** — produces a CMS
      `EnvelopedData` (RFC 5652) saved as `.p7e`. The content is encrypted
      with a one-shot AES-256-CBC session key; the session key is wrapped
@@ -34,12 +42,15 @@ from typing import Literal
 from asn1crypto import cms
 from asn1crypto import x509 as asn1_x509
 from cryptography import x509
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes, padding, serialization
 from cryptography.hazmat.primitives.asymmetric import padding as asym_padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-# TripleDES is being moved to a "decrepit" namespace in cryptography 48+;
-# we still expose it because the spec asks for it, but import it tolerantly.
+# TripleDES is being moved to a "decrepit" namespace in cryptography 48+.
+# Nothing offers it any more; it is imported only to open version 1
+# containers that were written with it, so import it tolerantly.
 try:
     from cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES as _TripleDES
 except ImportError:
@@ -56,7 +67,17 @@ from .credentials import SigningCredential
 # Symmetric algorithm names are deliberately stable strings: they're written
 # verbatim into the SIGILLUM container header. Adding a new entry preserves
 # backwards-compat as long as existing names keep their semantics.
-SymmetricName = Literal["AES-256", "AES-128", "3DES", "Blowfish"]
+SymmetricName = Literal["AES-256", "AES-128"]
+
+# Key size in bytes for each algorithm offered for *writing*. Both are AES-GCM:
+# the mode is not part of the name because version 2 of the container has no
+# other mode, and the version byte already says so.
+_AEAD_KEY_SIZES: dict[str, int] = {
+    "AES-256": 32,
+    "AES-128": 16,
+}
+
+SYMMETRIC_NAMES: tuple[str, ...] = tuple(_AEAD_KEY_SIZES.keys())
 
 
 @dataclass(frozen=True)
@@ -66,7 +87,11 @@ class _SymSpec:
     factory: type   # cryptography.hazmat.primitives.ciphers.algorithms.*
 
 
-_SYMMETRIC: dict[str, _SymSpec] = {
+# Version 1 of the container: CBC, read-only. 3DES and Blowfish were offered
+# here and are gone from the menu — both have 64-bit blocks, both are
+# deprecated, and neither ever had a test naming it. They stay listed only so
+# that a file somebody already encrypted still opens.
+_LEGACY_CBC: dict[str, _SymSpec] = {
     "AES-256": _SymSpec(32, 16, algorithms.AES),
     "AES-128": _SymSpec(16, 16, algorithms.AES),
     "3DES":    _SymSpec(24, 8, _TripleDES),
@@ -74,16 +99,21 @@ _SYMMETRIC: dict[str, _SymSpec] = {
     "Blowfish": _SymSpec(16, 8, algorithms.Blowfish),
 }
 
-SYMMETRIC_NAMES: tuple[str, ...] = tuple(_SYMMETRIC.keys())
-
 
 # PBKDF2-SHA256 iterations. NIST SP 800-132 (2024) recommends ≥ 600k for
 # password hashing with HMAC-SHA-256 on modern hardware.
 _PBKDF2_ITERATIONS = 600_000
 _SALT_SIZE = 16
 
+# 96 bits, the size GCM is specified for. Drawing it at random is safe here
+# for a reason worth stating: the PBKDF2 salt is fresh for every file, so the
+# key is fresh for every file, so the nonce reuse that breaks GCM catastrophi-
+# cally cannot be reached by encrypting twice with the same password.
+_NONCE_SIZE = 12
+
 _MAGIC = b"SIGILLUM"
-_FORMAT_VERSION = 1
+_FORMAT_VERSION = 2          # what we write
+_FORMAT_VERSION_CBC = 1      # what we still read
 
 
 # ---------------------------------------------------------------------------
@@ -106,35 +136,35 @@ def encrypt_symmetric(
     algorithm: SymmetricName = "AES-256",
 ) -> bytes:
     """Encrypt `plaintext` with `password`. Return the SIGILLUM container."""
-    if algorithm not in _SYMMETRIC:
+    if algorithm not in _AEAD_KEY_SIZES:
         raise ValueError(
             _("unsupported algorithm: {algo!r}. Valid: {valid}").format(
                 algo=algorithm, valid=", ".join(SYMMETRIC_NAMES)
             )
         )
-    spec = _SYMMETRIC[algorithm]
-
-    salt = os.urandom(_SALT_SIZE)
-    iv = os.urandom(spec.block_size)
-    key = _derive_key(password, salt, spec.key_size)
-
-    padder = padding.PKCS7(spec.block_size * 8).padder()
-    padded = padder.update(plaintext) + padder.finalize()
-    enc = Cipher(spec.factory(key), modes.CBC(iv)).encryptor()
-    ct = enc.update(padded) + enc.finalize()
+    key_size = _AEAD_KEY_SIZES[algorithm]
 
     algo_bytes = algorithm.encode("ascii")
     if len(algo_bytes) > 255:
         raise ValueError(_("algorithm name too long"))
-    return (
+
+    salt = os.urandom(_SALT_SIZE)
+    nonce = os.urandom(_NONCE_SIZE)
+    key = _derive_key(password, salt, key_size)
+
+    # The header is passed to GCM as associated data, so the tag covers the
+    # version, the algorithm name, the salt and the nonce as well as the
+    # content. Without this an attacker could not read or rewrite the file,
+    # but could still alter what it claims to be.
+    header = (
         _MAGIC
         + bytes([_FORMAT_VERSION])
         + bytes([len(algo_bytes)])
         + algo_bytes
         + salt
-        + iv
-        + ct
+        + nonce
     )
+    return header + AESGCM(key).encrypt(nonce, plaintext, header)
 
 
 def decrypt_symmetric(blob: bytes, password: str) -> bytes:
@@ -144,15 +174,50 @@ def decrypt_symmetric(blob: bytes, password: str) -> bytes:
     pos = len(_MAGIC)
     version = blob[pos]
     pos += 1
-    if version != _FORMAT_VERSION:
+    if version not in (_FORMAT_VERSION, _FORMAT_VERSION_CBC):
         raise ValueError(_("unsupported format version: {version}").format(version=version))
     algo_len = blob[pos]
     pos += 1
     algorithm = blob[pos:pos + algo_len].decode("ascii")
     pos += algo_len
-    if algorithm not in _SYMMETRIC:
+
+    if version == _FORMAT_VERSION_CBC:
+        return _decrypt_v1_cbc(blob, pos, algorithm, password)
+
+    if algorithm not in _AEAD_KEY_SIZES:
         raise ValueError(_("unknown algorithm: {algo!r}").format(algo=algorithm))
-    spec = _SYMMETRIC[algorithm]
+    salt = blob[pos:pos + _SALT_SIZE]
+    pos += _SALT_SIZE
+    nonce = blob[pos:pos + _NONCE_SIZE]
+    pos += _NONCE_SIZE
+    # The associated data is the header exactly as it was written, so an edit
+    # anywhere in it — version, algorithm, salt, nonce — fails the tag too.
+    header, ct = blob[:pos], blob[pos:]
+
+    key = _derive_key(password, salt, _AEAD_KEY_SIZES[algorithm])
+    try:
+        return AESGCM(key).decrypt(nonce, ct, header)
+    except InvalidTag as ex:
+        # Unlike the v1 path below this is certain: a wrong password or a
+        # single altered byte fails here, it does not slip through 1 try in
+        # 256 the way a padding check does.
+        raise ValueError(_("wrong password or tampered content")) from ex
+
+
+def _decrypt_v1_cbc(blob: bytes, pos: int, algorithm: str, password: str) -> bytes:
+    """Read a version 1 container: CBC with PKCS#7 padding, unauthenticated.
+
+    Kept so that files written by Sigillum 0.2.x still open, and deliberately
+    silent about the format. That was decided when no `.enc` written by this
+    software existed outside testing, so there was no population to warn.
+
+    What this path cannot do is tell content from forgery: a wrong password
+    is caught only when the padding happens not to parse, and a deliberate
+    change is not caught at all.
+    """
+    if algorithm not in _LEGACY_CBC:
+        raise ValueError(_("unknown algorithm: {algo!r}").format(algo=algorithm))
+    spec = _LEGACY_CBC[algorithm]
     salt = blob[pos:pos + _SALT_SIZE]
     pos += _SALT_SIZE
     iv = blob[pos:pos + spec.block_size]

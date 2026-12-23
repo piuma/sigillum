@@ -14,6 +14,34 @@ one.
 
 ## [Unreleased]
 
+### Security
+
+- Password-based encryption is now **authenticated**. The container moves to
+  version 2 and uses AES-GCM instead of AES-CBC with PKCS#7 padding, with the
+  header — version, algorithm, salt and nonce — authenticated as associated
+  data. Until now a `.enc` file was confidential but malleable: without
+  knowing the password, anyone able to modify the file could flip chosen bits
+  of the first plaintext block by altering the IV, which travels in the clear,
+  and decryption returned the altered content reporting no error. A wrong
+  password was also only caught when the padding failed to parse, letting
+  about 1 attempt in 256 through — the reason three tests had to be weakened
+  in 0.2.5. Both are now certainties rather than probabilities.
+
+### Changed
+
+- **Breaking:** `encrypt --algo` no longer offers `3DES` or `Blowfish`, and
+  the matching entries are gone from the Encrypt tab. Both have 64-bit blocks
+  and are deprecated. They were never an interoperability feature despite
+  what SECURITY.md claimed: no other tool writes a SIGILLUM container, so
+  they only ever read files Sigillum itself wrote. Real interoperability is
+  in the CMS path, which still accepts 3DES.
+
+- Version 1 containers — including those written with 3DES or Blowfish — are
+  still decrypted, so no existing file becomes unreadable. They are never
+  written again. Sigillum does **not** warn when opening one: the choice was
+  made while no `.enc` written by this software existed outside testing, so
+  there was no population of real files to warn about.
+
 ### Added
 
 - Sigillum's own formats are registered with the system, so the file manager

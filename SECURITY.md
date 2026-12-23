@@ -103,28 +103,50 @@ Trust lists are also refreshed in the background when they are missing or more
 than 30 days old, so a list can be in use for up to a month after a CA's status
 changed at the source.
 
-### Password-based encryption is confidential, not authenticated
+### Password-based encryption is authenticated (since 0.3.0)
 
-`sigillum encrypt --password` writes AES-CBC with PKCS#7 padding and a key
-derived with PBKDF2-HMAC-SHA256 at 600,000 iterations (NIST SP 800-132). It
-keeps the content secret. It does **not** authenticate it: there is no MAC and
-no AEAD tag.
+`sigillum encrypt --password` writes AES-GCM with a key derived using
+PBKDF2-HMAC-SHA256 at 600,000 iterations (NIST SP 800-132). The container
+header — version, algorithm, salt and nonce — is passed to GCM as associated
+data, so the tag covers it too: neither the content nor what the file claims
+to be can be altered without detection.
 
-Two consequences worth stating plainly:
+The nonce is 96 random bits. That is safe here because the PBKDF2 salt is
+fresh for every file, so the key is fresh for every file, and the nonce reuse
+that breaks GCM catastrophically cannot be reached by encrypting twice with
+the same password.
 
-- a modified `.enc` file is not reliably rejected. Decryption fails only if
-  the corruption happens to break the PKCS#7 padding, which a random change
-  does with probability about 255/256 — and *not at all* if the attacker is
+A wrong password now fails the tag, so the "wrong password" message is proof
+rather than a heuristic.
+
+#### Files written before 0.3.0 are not
+
+Version 1 containers — AES, 3DES or Blowfish in CBC with PKCS#7 padding —
+are still read, so nothing you encrypted becomes unreadable. They carry the
+old limitation and Sigillum **does not warn you** when it opens one:
+
+- a modified v1 `.enc` is not reliably rejected. Decryption fails only if the
+  corruption happens to break the PKCS#7 padding, which a random change does
+  with probability about 255/256 — and *not at all* if the attacker is
   deliberate. The ciphertext is malleable: an attacker who knows the plaintext
-  can flip chosen bits in it;
-- a wrong password is detected the same way, so the "wrong password" message
-  is a heuristic, not proof.
+  can flip chosen bits of it without knowing the password;
+- a wrong password is detected the same way, so roughly 1 attempt in 256 gets
+  past the check.
 
-If you need to know that a file arrived unaltered, **sign it** — that is what
-the rest of the program is for. Do not rely on encryption to detect tampering.
+The silence is deliberate. It was decided when no `.enc` written by this
+software existed outside testing, so there was no population of real files to
+warn about. If you have v1 files you care about, decrypt and re-encrypt them:
+there is no way to tell from the outside whether one has been altered.
 
-The 3DES and Blowfish options exist to read other tools' output. Both have
-64-bit blocks and should not be chosen for new files.
+3DES and Blowfish are gone from the menu. Both have 64-bit blocks, both are
+deprecated, and — contrary to what this document said before 0.3.0 — they
+were never an interoperability feature: no other tool writes a SIGILLUM
+container, so they only ever read files Sigillum itself had written. The CMS
+path below is where real interoperability lives, and it still accepts 3DES.
+
+If you need to prove a file arrived unaltered *and who sent it*, *sign* it.
+Authenticated encryption shows that whoever held the password produced the
+file; it does not identify them.
 
 ### CMS encryption uses RSAES-PKCS1-v1.5 key wrapping
 

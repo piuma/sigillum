@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Danilo Abbasciano <danilo@piumalab.org>
-"""Encryption roundtrip tests — symmetric (4 algos) and asymmetric (CMS)."""
+"""Encryption roundtrip tests — symmetric (AES-GCM) and asymmetric (CMS)."""
 from __future__ import annotations
 
+import base64
 import sys
 import tempfile
 from pathlib import Path
@@ -38,56 +39,147 @@ def test_symmetric_roundtrip_all_algorithms():
         print(f"OK {algo}: {len(blob)} byte (+{len(blob) - len(SAMPLE)} overhead)")
 
 
-# The SIGILLUM container is AES-CBC with PKCS#7 padding and no authentication
-# tag, so a wrong password or an altered byte is noticed only when the garbage
-# it produces fails to parse as padding — which happens about 255 times out of
-# 256. These tests used to assert the rejection outright and so failed roughly
-# one run in 256; one of them finally did, in CI, on Python 3.13.
+# Until version 2 the container was AES-CBC with PKCS#7 padding and no
+# authentication tag, so a wrong password was noticed only when the garbage it
+# produced failed to parse as padding — about 255 times out of 256. These
+# tests asserted the rejection outright, so they failed roughly one run in
+# 256; one of them finally did, in CI, on Python 3.13, and they were weakened
+# to assert only that the plaintext never came back.
 #
-# What is guaranteed, every time, is that the original plaintext does not come
-# back. That is what they assert now, while still checking the error whenever
-# the rejection does happen. The limitation itself is documented in
-# SECURITY.md; removing it means authenticating the format, which changes it.
+# Version 2 is AES-GCM, so the guarantee is now absolute and they assert it
+# again. The weaker claim is kept below for version 1 files, which are still
+# read and still carry the old limitation.
 
-def test_symmetric_wrong_password_never_returns_the_plaintext():
+def test_symmetric_wrong_password_is_always_rejected():
+    """No probability left: a wrong password fails the GCM tag, full stop."""
     blob = encrypt_symmetric(SAMPLE, "rightpass")
+    for i in range(32):
+        try:
+            decrypt_symmetric(blob, f"wrongpass{i}")
+        except ValueError as ex:
+            assert "password" in str(ex).lower() or "tamper" in str(ex).lower()
+        else:
+            raise AssertionError(f"wrong password {i} was accepted")
+
+
+def test_symmetric_tampering_is_always_detected():
+    """Every byte of the container is covered, header included.
+
+    The header is passed to GCM as associated data, so this also pins the
+    thing that makes the format honest about itself: an attacker cannot
+    change what the file claims to be — its salt or nonce — any more than
+    they can change its content.
+    """
+    blob = encrypt_symmetric(SAMPLE, "passw0rd")
+    # salt, nonce, tag, and a byte in the middle of the ciphertext
+    offsets = [17, len(b"SIGILLUM") + 2 + 7 + 16, len(blob) - 1, len(blob) // 2]
+    for off in offsets:
+        altered = bytearray(blob)
+        altered[off] ^= 0x01
+        try:
+            decrypt_symmetric(bytes(altered), "passw0rd")
+        except ValueError:
+            continue
+        raise AssertionError(f"a flipped bit at offset {off} went undetected")
+
+
+def test_the_iv_trick_that_worked_on_version_1_no_longer_does():
+    """The attack that justified this format change, pinned as a test.
+
+    In CBC the first plaintext block is `D(C1) xor IV`, and the IV sits in
+    the clear in the header — so without knowing the password an attacker
+    could flip chosen bits of the first block and decryption returned the
+    altered text with no error. GCM's nonce is covered by the tag.
+    """
+    original = b"Pagare a Mario Rossi EUR 1000,00 entro il 31/01/2027."
+    blob = encrypt_symmetric(original, "pw")
+    nonce_at = len(b"SIGILLUM") + 2 + len(b"AES-256") + 16
+    altered = bytearray(blob)
+    wanted = b"Pagare a Ivan Or"
+    for i in range(12):
+        altered[nonce_at + i] ^= original[i] ^ wanted[i]
     try:
-        recovered = decrypt_symmetric(blob, "wrongpass")
-    except ValueError as ex:
-        assert "password" in str(ex).lower() or "manomesso" in str(ex).lower()
-    else:
-        assert recovered != SAMPLE, (
-            "the wrong password returned the original content"
+        got = decrypt_symmetric(bytes(altered), "pw")
+    except ValueError:
+        return
+    raise AssertionError(f"the forged container decrypted to {got!r}")
+
+
+# ---------------------------------------------------------------------------
+# Version 1 containers: read-only, and still unauthenticated
+# ---------------------------------------------------------------------------
+
+# Written by Sigillum 0.2.5, not reconstructed here: a compatibility test that
+# builds its own input tests this file's idea of the old format rather than
+# the old format. All four decrypt to V1_SAMPLE under V1_PASSWORD.
+V1_PASSWORD = "password-di-prova"
+V1_SAMPLE = b"contenuto scritto da Sigillum 0.2.5, in formato v1"
+V1_CONTAINERS = {
+    "3DES": (
+        "U0lHSUxMVU0BBDNERVM5YyhGTBg747MPsqJb6dOUr1gQDXnsZ+3SeAJxafLpzflEczei"
+        "ZYilivm6BQY2yWlE3oskJ4nyNuE15Y68kSFzF9K4efAvgVL/eOUQH6cUhg=="
+    ),
+    "AES-128": (
+        "U0lHSUxMVU0BB0FFUy0xMjjYCgyyhuWTaE/gny7zjua+0fgYAuVnVyENF9z++UnsAARh"
+        "nQzRw9jqF6InqpxbSeQvzkGVPqHPm6RJKVuyb6X4UZJd5b6Uysc8QGeVipJxES26hssT"
+        "tQ+tQN3B8EEt/3k="
+    ),
+    "AES-256": (
+        "U0lHSUxMVU0BB0FFUy0yNTaYncQRIN1o61YbttitNRp5BnzGVZsJhnUkC7JCcDkvhGw5"
+        "YDs6SX7qrax08JVz60mOt8CaqCKJ8ZMuFPkDlDR++DqKmMWprrqnUv27YN5+hclgMcRR"
+        "lc6IchFO5x7PJWQ="
+    ),
+    "Blowfish": (
+        "U0lHSUxMVU0BCEJsb3dmaXNoxHgvssxAnz76X11jH/IoevUbJWoUHkBXXIbA26UrA111"
+        "lZHnlZlq929BNnsZDDym07e1zjFUsRICGJ87jhsqjLpYvLFmyTXKGUAe9q0wwio="
+    ),
+}
+
+
+def test_version_1_containers_still_open():
+    """0.2.x files keep working, 3DES and Blowfish included."""
+    for algo, b64 in V1_CONTAINERS.items():
+        blob = base64.b64decode(b64)
+        assert blob[len(b"SIGILLUM")] == 1, f"{algo}: not a version 1 fixture"
+        assert detect_format(blob) == "symmetric", f"{algo}: not detected"
+        assert decrypt_symmetric(blob, V1_PASSWORD) == V1_SAMPLE, (
+            f"{algo}: a container written by 0.2.5 no longer decrypts"
         )
 
 
-def test_symmetric_tampering_never_returns_the_plaintext():
-    blob = bytearray(encrypt_symmetric(SAMPLE, "passw0rd"))
-    # Flip a bit somewhere in the ciphertext region (after the IV).
-    blob[-10] ^= 0x01
-    try:
-        recovered = decrypt_symmetric(bytes(blob), "passw0rd")
-    except ValueError:
-        pass
-    else:
-        assert recovered != SAMPLE, "the altered ciphertext decrypted cleanly"
-
-
-def test_a_wrong_password_is_rejected_in_practice():
-    """The rejection is the normal path, even though it is not a certainty.
-
-    Sixteen independent attempts all slipping past the padding check has a
-    probability of about 256**-16, so this is deterministic in every sense
-    that matters, without pretending the guarantee is absolute.
-    """
-    rejected = 0
-    for i in range(16):
-        blob = encrypt_symmetric(SAMPLE, "rightpass")
+def test_version_1_is_read_only():
+    """The retired ciphers cannot be written again, under any spelling."""
+    for algo in ("3DES", "Blowfish"):
         try:
-            decrypt_symmetric(blob, f"wrongpass{i}")
-        except ValueError:
-            rejected += 1
-    assert rejected >= 14, f"only {rejected}/16 wrong passwords were rejected"
+            encrypt_symmetric(SAMPLE, "pw", algorithm=algo)
+        except ValueError as ex:
+            assert algo in str(ex)
+        else:
+            raise AssertionError(f"{algo} can still be written")
+    assert "3DES" not in SYMMETRIC_NAMES
+    assert "Blowfish" not in SYMMETRIC_NAMES
+
+
+def test_everything_written_now_is_version_2():
+    for algo in SYMMETRIC_NAMES:
+        blob = encrypt_symmetric(SAMPLE, "pw", algorithm=algo)
+        assert blob[len(b"SIGILLUM")] == 2, f"{algo}: wrong version byte"
+
+
+def test_version_1_remains_unauthenticated():
+    """Not a wish, a fact — and the reason v1 files are worth replacing.
+
+    If this ever starts failing because tampering *is* detected, the v1 path
+    has quietly changed and the claim in SECURITY.md needs revisiting.
+    """
+    blob = bytearray(base64.b64decode(V1_CONTAINERS["AES-256"]))
+    iv_at = len(b"SIGILLUM") + 2 + len(b"AES-256") + 16
+    blob[iv_at] ^= 0x01          # flips bits in the first plaintext block
+    got = decrypt_symmetric(bytes(blob), V1_PASSWORD)
+    assert got != V1_SAMPLE, "the flip did not change anything"
+    assert len(got) == len(V1_SAMPLE), (
+        "a CBC IV flip should alter the first block and nothing else"
+    )
 
 
 def test_asymmetric_roundtrip_with_pkcs12():
@@ -141,9 +233,13 @@ def test_detect_format_unknown():
 
 if __name__ == "__main__":
     test_symmetric_roundtrip_all_algorithms()
-    test_symmetric_wrong_password_never_returns_the_plaintext()
-    test_symmetric_tampering_never_returns_the_plaintext()
-    test_a_wrong_password_is_rejected_in_practice()
+    test_symmetric_wrong_password_is_always_rejected()
+    test_symmetric_tampering_is_always_detected()
+    test_the_iv_trick_that_worked_on_version_1_no_longer_does()
+    test_version_1_containers_still_open()
+    test_version_1_is_read_only()
+    test_everything_written_now_is_version_2()
+    test_version_1_remains_unauthenticated()
     test_asymmetric_roundtrip_with_pkcs12()
     test_asymmetric_with_wrong_cert_fails()
     test_detect_format_unknown()
