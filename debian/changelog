@@ -1,3 +1,47 @@
+sigillum (0.3.0-1) unstable; urgency=medium
+
+  * SECURITY: password-based encryption is now authenticated. The container
+    moves to version 2 and uses AES-GCM instead of AES-CBC with PKCS#7
+    padding, authenticating the header — version, algorithm, salt and nonce
+    — as associated data. Until now a .enc file was confidential but
+    malleable: without knowing the password, anyone able to modify the file
+    could flip chosen bits of the first plaintext block by altering the IV,
+    which travels in the clear, and decryption returned the altered content
+    reporting no error. A wrong password was also only caught when the
+    padding failed to parse, letting about 1 attempt in 256 through.
+  * Breaking: `encrypt --algo` no longer offers 3DES or Blowfish, and the
+    matching entries are gone from the Encrypt tab. Both have 64-bit blocks
+    and are deprecated. They were never an interoperability feature: no
+    other tool writes a SIGILLUM container, so they only ever read files
+    Sigillum itself wrote. Real interoperability is in the CMS path, which
+    still accepts 3DES.
+  * Version 1 containers — including those written with 3DES or Blowfish —
+    are still decrypted, so no existing file becomes unreadable. They are
+    never written again, and opening one raises no warning: the choice was
+    made while no .enc written by this software existed outside testing.
+  * The two unreachable SHA-1 signing paths are gone. No behaviour changes,
+    because nothing could reach either: PAdES, CAdES and XAdES all hardcode
+    SHA-256 and no option exposes a choice. SECURITY.md described SHA-1 as
+    reachable on request, which was untrue, and now states that Sigillum
+    never signs with SHA-1 and explains why verification still accepts it.
+  * New: Sigillum's own formats are registered with the system, so the file
+    manager offers to open them too — the encrypted container, and the .tsr
+    and .tsd timestamps, whose media types are registered with IANA but
+    absent from the freedesktop database. The container is matched by its
+    SIGILLUM header rather than by *.enc, an extension no one owns, so it is
+    recognised whatever the file is called.
+  * New: files can be opened with Sigillum from the file manager. The
+    desktop entry declares the types it handles and the application routes
+    each file by what it is: a signed document opens in Verify, an encrypted
+    container in Decrypt, anything else in Sign. A .pdf or .xml is sniffed
+    rather than trusted to its extension, since both exist signed and
+    unsigned.
+  * New: release assets carry a GitHub build attestation alongside the
+    existing Sigstore bundle, so verifying a download no longer requires
+    cosign.
+
+ -- Danilo Abbasciano <danilo@piumalab.org>  Wed, 23 Dec 2026 12:00:00 +0100
+
 sigillum (0.2.5-1) unstable; urgency=medium
 
   * Verification reports the outcome in the vocabulary of ETSI EN 319 102-1

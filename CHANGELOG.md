@@ -14,6 +14,8 @@ one.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-23
+
 ### Security
 
 - Password-based encryption is now **authenticated**. The container moves to
@@ -326,7 +328,8 @@ Initial release.
 - Italian translation at 100% coverage, and a bilingual `sigillum(1)` man page
   (English source, Italian through po4a).
 
-[Unreleased]: https://github.com/piuma/sigillum/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/piuma/sigillum/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/piuma/sigillum/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/piuma/sigillum/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/piuma/sigillum/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/piuma/sigillum/compare/v0.2.2...v0.2.3

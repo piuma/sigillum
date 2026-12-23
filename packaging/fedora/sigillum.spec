@@ -5,7 +5,7 @@
 %global tag v%{version}
 
 Name:           %{pypi_name}
-Version:        0.2.5
+Version:        0.3.0
 %forgemeta -i
 Release:        %autorelease
 Summary:        Italian eIDAS digital signature tool (PAdES/CAdES/XAdES)

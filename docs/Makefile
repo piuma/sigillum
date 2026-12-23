@@ -43,7 +43,7 @@ $(POT): $(MASTER)
 	po4a-updatepo --format=man --master=$(MASTER) --po=$@ \
 	    --copyright-holder "Danilo Abbasciano" \
 	    --package-name $(PACKAGE) \
-	    --package-version 0.2.5 \
+	    --package-version 0.3.0 \
 	    --msgid-bugs-address danilo@piumalab.org
 
 po: pot

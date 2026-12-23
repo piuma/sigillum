@@ -60,6 +60,22 @@
   </provides>
 
   <releases>
+    <release version="0.3.0" date="2026-12-23">
+      <description>
+        <p>Password-based encryption is now authenticated. Encrypted files
+           move to a new container format built on AES-GCM, which detects
+           tampering instead of silently returning altered content: until
+           now anyone able to modify a file could flip chosen bits of its
+           beginning without knowing the password, and a wrong password was
+           accepted roughly once in every 256 attempts. Files written by
+           earlier versions are still readable. The 3DES and Blowfish
+           options are withdrawn, since both are deprecated and neither was
+           ever needed to read another tool's output. Sigillum also
+           registers its own file types with the system, so the file manager
+           can open them, and each file is routed by what it actually is
+           rather than by its name.</p>
+      </description>
+    </release>
     <release version="0.2.5" date="2026-12-15">
       <description>
         <p>Verification now reports its outcome in the vocabulary of ETSI
