@@ -54,7 +54,7 @@ jobs:
             python3-fonttools python3-cryptography python3-asn1crypto \
             python3-lxml python3-gobject
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify tag matches packaged version
         if: inputs.verify_tag
@@ -116,7 +116,7 @@ jobs:
           cp ~/rpmbuild/RPMS/noarch/python3-endesive-*.rpm dist-rpm/
           ls -la dist-rpm/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rpm
           path: dist-rpm/*.rpm
@@ -144,7 +144,7 @@ jobs:
             python3-attr python3-certifi python3-fonttools python3-gi \
             gir1.2-gtk-3.0 gir1.2-poppler-0.18 po4a gettext
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify tag matches packaged version
         if: inputs.verify_tag
@@ -219,7 +219,7 @@ jobs:
           cp /tmp/endesive-build/python3-endesive_*.deb dist-deb/
           ls -la dist-deb/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deb
           path: dist-deb/*.deb
