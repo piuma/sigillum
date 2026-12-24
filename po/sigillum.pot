@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-23 17:22+0100\n"
+"POT-Creation-Date: 2026-12-24 22:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1260,22 +1260,31 @@ msgstr ""
 msgid "image file not found: {path}"
 msgstr ""
 
-#: src/sigillum/core/signer.py:331 src/sigillum/core/signer.py:415
-#: src/sigillum/core/signer.py:531
+#: src/sigillum/core/signer.py:364 src/sigillum/core/signer.py:463
+#: src/sigillum/core/signer.py:579
 #, python-brace-format
 msgid "signature level {level} not yet supported"
 msgstr ""
 
-#: src/sigillum/core/signer.py:498
+#: src/sigillum/core/signer.py:411
+#, python-brace-format
+msgid ""
+"the signature did not fit the {slot} bytes reserved for it in the PDF. This "
+"usually means the certificate chain or the timestamp token is larger than "
+"expected; please report the issue with the certificate issuer and the TSA "
+"you used."
+msgstr ""
+
+#: src/sigillum/core/signer.py:546
 #, python-brace-format
 msgid "unsupported hash algorithm: {name}"
 msgstr ""
 
-#: src/sigillum/core/signer.py:509
+#: src/sigillum/core/signer.py:557
 msgid "private key not available"
 msgstr ""
 
-#: src/sigillum/core/signer.py:519
+#: src/sigillum/core/signer.py:567
 msgid "unsupported key type for XAdES: {kind!r}"
 msgstr ""
 

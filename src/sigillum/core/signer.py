@@ -304,6 +304,39 @@ def _tsa_credentials(options: SignOptions) -> dict | None:
     return None
 
 
+# Reserving space for a PAdES signature is a guess made before the thing being
+# measured exists: the slot goes into the PDF, then the CMS — chain, signed
+# attributes, signature, and the timestamp token fetched afterwards — has to
+# fit it. Measured on the smallest realistic case, a two-certificate test chain
+# and a FreeTSA token, the finished CMS came to 7136 bytes: 1775 of chain, 4653
+# of timestamp token, 708 of CMS structure. The fixed 8192 this code used until
+# 0.3.1 left 1056 bytes of headroom for *that* case, and a real qualified chain
+# (three certificates with long DNs, qcStatements and AIA/CRL extensions) plus
+# a national QTSA token goes well past it — whereupon endesive raises a bare
+# AssertionError and the signature cannot be produced at all.
+#
+# So: measure what can be measured (the chain), and be generous about what
+# cannot (the token). The cost of over-reserving is bytes in the PDF; the cost
+# of under-reserving is a signature that fails.
+_SLOT_CMS_OVERHEAD = 4096      # CMS structure, signed attributes, signature
+_SLOT_TIMESTAMP = 16384        # RFC 3161 token, which embeds the TSA's chain
+_SLOT_FLOOR = 8192             # never reserve less than 0.3.0 did
+
+
+def _signature_slot_size(credential: SigningCredential, *, with_timestamp: bool) -> int:
+    """Bytes to reserve in the PDF for the finished CMS signature."""
+    chain_bytes = 0
+    for cert in (credential.certificate, *credential.chain):
+        try:
+            chain_bytes += len(cert.public_bytes(serialization.Encoding.DER))
+        except Exception:  # noqa: BLE001 — a cert we cannot measure
+            chain_bytes += 2048  # assume a large one rather than ignore it
+    size = _SLOT_CMS_OVERHEAD + chain_bytes
+    if with_timestamp:
+        size += _SLOT_TIMESTAMP
+    return max(size, _SLOT_FLOOR)
+
+
 class Signer(ABC):
     """Sign a document, producing a signed artifact."""
 
@@ -345,27 +378,42 @@ class PAdESSigner(Signer):
         }
         # endesive's "exact-size" path doesn't handle TSA tokens reliably (the
         # token size can vary across requests, breaking the placeholder match).
-        # Reserve a fixed-size slot when timestamping is enabled. We also use
-        # the fixed slot for HSM-backed signing: PIV "always-PIN" slots reject
-        # the pre-sign pass that the exact-size path performs.
+        # Reserve a slot when timestamping is enabled. We also use the fixed
+        # slot for HSM-backed signing: PIV "always-PIN" slots reject the
+        # pre-sign pass that the exact-size path performs.
+        slot = 0
         if options.tsa_url or credential.hsm is not None:
-            dct["aligned"] = 8192
+            slot = _signature_slot_size(credential, with_timestamp=bool(options.tsa_url))
+            dct["aligned"] = slot
 
         if options.visible:
             _add_visible_appearance(dct, input_path, credential, options, signing_date)
 
         datau = input_path.read_bytes()
-        datas = cms.sign(
-            datau,
-            dct,
-            credential.private_key,
-            credential.certificate,
-            list(credential.chain),
-            "sha256",
-            hsm=credential.hsm,
-            timestampurl=options.tsa_url,
-            timestampcredentials=_tsa_credentials(options),
-        )
+        try:
+            datas = cms.sign(
+                datau,
+                dct,
+                credential.private_key,
+                credential.certificate,
+                list(credential.chain),
+                "sha256",
+                hsm=credential.hsm,
+                timestampurl=options.tsa_url,
+                timestampcredentials=_tsa_credentials(options),
+            )
+        except AssertionError as ex:
+            # endesive asserts that the finished CMS fits the reserved slot
+            # (pdf/cms.py: `assert len(zeros) == len(contents)`), and the
+            # assertion carries no message, so without this the user is shown
+            # "Signing failed: " and nothing else. See _signature_slot_size.
+            raise ValueError(
+                _("the signature did not fit the {slot} bytes reserved for it in "
+                  "the PDF. This usually means the certificate chain or the "
+                  "timestamp token is larger than expected; please report the "
+                  "issue with the certificate issuer and the TSA you used.")
+                .format(slot=slot)
+            ) from ex
         # First, write the T-level signed PDF. Then, for LT, append a DSS
         # dictionary via incremental update — leaves the existing signature
         # bytes (covered by /ByteRange) untouched.

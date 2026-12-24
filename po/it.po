@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sigillum 0.1.0\n"
 "Report-Msgid-Bugs-To: danilo@piumalab.org\n"
-"POT-Creation-Date: 2026-12-23 17:22+0100\n"
+"POT-Creation-Date: 2026-12-24 22:31+0100\n"
 "PO-Revision-Date: 2026-05-22 10:20+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1323,22 +1323,35 @@ msgstr "Motivo: {reason}"
 msgid "image file not found: {path}"
 msgstr "file immagine non trovato: {path}"
 
-#: src/sigillum/core/signer.py:331 src/sigillum/core/signer.py:415
-#: src/sigillum/core/signer.py:531
+#: src/sigillum/core/signer.py:364 src/sigillum/core/signer.py:463
+#: src/sigillum/core/signer.py:579
 #, python-brace-format
 msgid "signature level {level} not yet supported"
 msgstr "livello {level} non ancora supportato"
 
-#: src/sigillum/core/signer.py:498
+#: src/sigillum/core/signer.py:411
+#, python-brace-format
+msgid ""
+"the signature did not fit the {slot} bytes reserved for it in the PDF. This "
+"usually means the certificate chain or the timestamp token is larger than "
+"expected; please report the issue with the certificate issuer and the TSA "
+"you used."
+msgstr ""
+"la firma non è entrata nei {slot} byte riservati per essa nel PDF. Di solito "
+"significa che la catena di certificati o la marca temporale sono più grandi "
+"del previsto; segnala il problema indicando l'ente che ha emesso il "
+"certificato e la TSA che hai usato."
+
+#: src/sigillum/core/signer.py:546
 #, python-brace-format
 msgid "unsupported hash algorithm: {name}"
 msgstr "algoritmo hash non supportato: {name}"
 
-#: src/sigillum/core/signer.py:509
+#: src/sigillum/core/signer.py:557
 msgid "private key not available"
 msgstr "chiave privata non disponibile"
 
-#: src/sigillum/core/signer.py:519
+#: src/sigillum/core/signer.py:567
 msgid "unsupported key type for XAdES: {kind!r}"
 msgstr "tipo chiave non supportato per XAdES: {kind!r}"
 

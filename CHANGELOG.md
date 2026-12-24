@@ -14,6 +14,26 @@ one.
 
 ## [Unreleased]
 
+### Fixed
+
+- PAdES signing could fail outright with a qualified certificate and a
+  national TSA, reporting only `Signing failed:` with nothing after the
+  colon ([#9]). The space reserved in the PDF for the finished signature was
+  a fixed 8192 bytes, decided before the signature exists and never checked
+  against the credential actually in use. The smallest case the test suite
+  can build — a two-certificate chain and a FreeTSA token — already filled
+  7136 of it: 1775 of certificates, 4653 of timestamp token, 708 of CMS
+  structure. A real qualified chain is several times larger than that test
+  chain, and a national QTSA token embeds its own chain in turn, so the slot
+  overran. endesive asserts that the signature fits, and its assertion
+  carries no message, which is where the empty error came from.
+
+  The reservation is now computed from the certificates being embedded plus
+  a generous allowance for the timestamp token, and never drops below the
+  8192 bytes reserved before. On the same test case the headroom goes from
+  1056 bytes to 15118. If a signature still does not fit, the error now
+  names the size instead of being blank.
+
 ## [0.3.0] — 2026-12-23
 
 ### Security
@@ -338,4 +358,5 @@ Initial release.
 [0.2.0]: https://github.com/piuma/sigillum/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/piuma/sigillum/releases/tag/v0.1.0
 [#6]: https://github.com/piuma/sigillum/issues/6
+[#9]: https://github.com/piuma/sigillum/issues/9
 [OpenSC#2782]: https://github.com/OpenSC/OpenSC/issues/2782
