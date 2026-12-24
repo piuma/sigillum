@@ -14,6 +14,30 @@ one.
 
 ## [Unreleased]
 
+### Added
+
+- **Settings → Signing device** can generate a test certificate when the
+  source is a file. Until now, trying Sigillum without a smart card or a real
+  PKCS#12 meant the entire signing half of the application was unreachable:
+  you could verify other people's files and nothing else.
+
+  The button writes a throwaway CA and a signing certificate under it, and
+  selects the result. What it produces **is not a qualified certificate and
+  cannot be**, so signatures made with it are reported as not trusted — by
+  Sigillum and by every other tool. That is the correct outcome, and it is a
+  property of the chain rather than of the interface: nothing has to remember
+  to enforce it.
+
+  The warning is written into the certificate's own subject name, not only
+  into the dialog, because the subject is what reaches whoever *receives* the
+  signature. The issuing CA is saved next to the certificate so it can be
+  added under *Additional trusted CA* and the flow followed through to a
+  trusted verdict; Sigillum does not add it on its own.
+
+  The chain builder moved out of the test fixtures into
+  `sigillum.core.selfsign`, which the fixtures now import, so there is one
+  implementation rather than two.
+
 ### Fixed
 
 - PAdES signing could fail outright with a qualified certificate and a

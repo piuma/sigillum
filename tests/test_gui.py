@@ -1136,3 +1136,80 @@ def test_a_renamed_container_opens_in_decrypt(tmp_path):
     path = tmp_path / "looks-like-a-document.pdf"
     path.write_bytes(encrypt_symmetric(b"payload", "pw"))
     assert app._tab_for_file(path) == "decrypt"
+
+
+# ---------------------------------------------------------------------------
+# SettingsView: the test-certificate generator
+# ---------------------------------------------------------------------------
+
+def _labels_in(widget) -> list[str]:
+    """Every button label reachable under `widget`."""
+    found = []
+    if isinstance(widget, Gtk.Button):
+        with suppress(Exception):
+            if widget.get_label():
+                found.append(widget.get_label())
+    if isinstance(widget, Gtk.Container):
+        for child in widget.get_children():
+            found.extend(_labels_in(child))
+    return found
+
+
+def test_the_file_source_offers_to_generate_a_credential(window):
+    """Without a card or a .p12 the signing half of Sigillum is unreachable."""
+    view = app.SettingsView(window)
+    labels = _labels_in(view)
+    assert any("test certificate" in lbl.lower() for lbl in labels), (
+        f"nessun bottone per generare una credenziale di prova: {labels}"
+    )
+
+
+def test_the_generator_button_does_not_promise_a_real_certificate(window):
+    """Wording is the mitigation here, so it is worth a test of its own.
+
+    What the button makes cannot be qualified. A label reading "generate a
+    certificate" would invite exactly the misunderstanding the feature has
+    to avoid, so the word "test" has to survive future edits.
+    """
+    view = app.SettingsView(window)
+    generator = [lbl for lbl in _labels_in(view) if "certificate" in lbl.lower()]
+    assert generator, "il bottone è sparito"
+    for label in generator:
+        assert "test" in label.lower(), (
+            f"il bottone non dice che è una prova: {label!r}"
+        )
+
+
+def test_generating_writes_both_files_and_selects_the_certificate(
+    window, no_dialogs, tmp_path,
+):
+    """Drive the working half of the generator, past the modal dialogs.
+
+    What matters is that the two files appear and the chooser ends up
+    pointing at the .p12 — without that last step the user generates a
+    credential and the view still shows nothing selected.
+    """
+    view = app.SettingsView(window)
+    view._generate_test_credential_into(tmp_path, "prova")
+
+    p12 = tmp_path / "sigillum-test.p12"
+    ca = tmp_path / "sigillum-test-ca.pem"
+    assert p12.exists(), "nessun PKCS#12 scritto"
+    assert ca.exists(), "la CA non è stata salvata a fianco"
+    assert view._cert_chooser.get_filename() == str(p12)
+    assert no_dialogs["infos"], "l'utente non è stato informato di dove sono i file"
+    assert str(ca) in no_dialogs["infos"][0], (
+        "il messaggio non dice dove trovare la CA, che è ciò che serve "
+        "per arrivare a un verdetto attendibile"
+    )
+
+
+def test_generating_without_a_password_refuses_and_says_why(
+    window, no_dialogs, tmp_path,
+):
+    """A PKCS#12 with no password would leave the private key unprotected."""
+    view = app.SettingsView(window)
+    view._generate_test_credential_into(tmp_path, "")
+
+    assert not list(tmp_path.iterdir()), "ha scritto comunque qualcosa"
+    assert no_dialogs["errors"], "rifiutato senza dire niente all'utente"

@@ -885,7 +885,114 @@ class SettingsView(Gtk.Box):
             cert_filter.add_pattern(pat)
         self._cert_chooser.add_filter(cert_filter)
         box.pack_start(self._cert_chooser, False, False, 0)
+
+        # --- Generate a throwaway credential, for trying Sigillum without a
+        # card. Deliberately *not* labelled "generate a certificate": what it
+        # produces cannot be qualified, and the wording is the only thing
+        # standing between a curious user and a signature they believe in.
+        gen_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6,
+                          margin_top=6)
+        gen = Gtk.Button(label=_("🧪  Generate a test certificate"))
+        gen.set_tooltip_text(
+            _("Create a self-issued certificate for trying out signing. "
+              "It is not qualified and has no legal value.")
+        )
+        gen.connect("clicked", self._on_generate_test_cert)
+        gen_row.pack_start(gen, False, False, 0)
+        self._gen_status = Gtk.Label(xalign=0, wrap=True)
+        gen_row.pack_start(self._gen_status, True, True, 6)
+        box.pack_start(gen_row, False, False, 0)
         return box
+
+    def _on_generate_test_cert(self, _button):
+        """Ask what the user wants, then hand off to the part that works."""
+        confirm = Gtk.MessageDialog(
+            transient_for=self._parent,
+            modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.OK_CANCEL,
+            text=_("Generate a test certificate?"),
+            secondary_text=_(
+                "This creates a certificate on this computer, for trying out "
+                "signing without a smart card.\n\n"
+                "It is NOT a qualified certificate and carries no legal value. "
+                "Signatures made with it will be reported as not trusted, by "
+                "Sigillum and by every other tool, and the words “NOT A "
+                "QUALIFIED CERTIFICATE” are written inside the certificate "
+                "itself, where anyone receiving your signature will see them.\n\n"
+                "Use it to evaluate Sigillum, never to sign anything that matters."
+            ),
+        )
+        proceed = confirm.run()
+        confirm.destroy()
+        if proceed != Gtk.ResponseType.OK:
+            return
+
+        chooser = Gtk.FileChooserDialog(
+            title=_("Where should the test certificate be saved?"),
+            transient_for=self._parent,
+            action=Gtk.FileChooserAction.SELECT_FOLDER,
+        )
+        chooser.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                            _("Save here"), Gtk.ResponseType.OK)
+        chooser.set_current_folder(str(Path.home()))
+        chosen = chooser.run()
+        directory = chooser.get_filename()
+        chooser.destroy()
+        if chosen != Gtk.ResponseType.OK or not directory:
+            return
+
+        password = _ask_password(
+            self._parent,
+            _("Password to protect the test certificate:"),
+        )
+        if password is None:
+            return
+        self._generate_test_credential_into(Path(directory), password)
+
+    def _generate_test_credential_into(self, directory: Path, password: str):
+        """Write the credential and wire it into the view.
+
+        Split from the click handler so it can be tested: everything above
+        runs blocking modal dialogs, and the part worth checking — that the
+        files appear and the chooser ends up pointing at them — is here.
+        """
+        from ..core.selfsign import write_test_credential
+
+        if not password:
+            _show_error(self._parent,
+                        _("The certificate needs a password — it holds a private key."))
+            return
+
+        self._gen_status.set_markup(_("<small>Generating keys…</small>"))
+        while Gtk.events_pending():  # let the label paint before we block
+            Gtk.main_iteration()
+
+        try:
+            p12_path, ca_path = write_test_credential(directory, password)
+        except Exception as ex:  # noqa: BLE001
+            self._gen_status.set_text("")
+            _show_error(self._parent,
+                        _("Could not generate the certificate: {ex}").format(ex=ex))
+            return
+
+        self._cert_chooser.set_filename(str(p12_path))
+        self._gen_status.set_markup(
+            _("<small>Generated. Press <b>Save</b> to use it.</small>")
+        )
+        _show_info(
+            self._parent,
+            _("Certificate:\n{p12}\n\n"
+              "Issuing CA:\n{ca}\n\n"
+              "The certificate is now selected above — press Save to use it "
+              "for signing.\n\n"
+              "Signatures made with it will show as not trusted, which is "
+              "correct. To see a trusted result instead, add the CA file "
+              "under “Additional trusted CA” in the Trust store settings. "
+              "Only do that on a machine where you are testing.").format(
+                  p12=p12_path, ca=ca_path),
+            title=_("Test certificate created"),
+        )
 
     def _build_token_view(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6)
