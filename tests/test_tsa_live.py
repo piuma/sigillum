@@ -150,3 +150,64 @@ if __name__ == "__main__":
     test_pades_level_t_with_freetsa()
     test_cades_level_t_with_freetsa()
     print("\nTest TSA live completati.")
+
+
+# ---------------------------------------------------------------------------
+# Token + timestamp: the combination most qualified-signature users actually
+# run, and the one no test covered until a NameError in the slot-sizing code
+# surfaced in the interface instead of in CI (see tests/test_signature_slot.py
+# for the slot itself). The key is in process here rather than on a card, but
+# it reaches Sigillum through the same `hsm` branch a PKCS#11 token does: the
+# branch that reserves a slot, which the file path with no TSA never enters.
+# ---------------------------------------------------------------------------
+
+class _StubHSM:
+    """endesive's BaseHSM contract, backed by an in-process key."""
+
+    def __init__(self, key, cert_der: bytes):
+        self._key = key
+        self._cert_der = cert_der
+
+    def certificate(self):
+        return b"stub", self._cert_der
+
+    def sign(self, keyid, data, hashalgo):
+        from cryptography.hazmat.primitives import hashes as _h
+        from cryptography.hazmat.primitives.asymmetric import padding as _p
+        algo = {"sha256": _h.SHA256(), "sha384": _h.SHA384(),
+                "sha512": _h.SHA512()}[hashalgo]
+        return self._key.sign(data, _p.PKCS1v15(), algo)
+
+
+@pytest.mark.parametrize("level", [SignatureLevel.T, SignatureLevel.LT])
+def test_an_hsm_credential_signs_with_a_timestamp(level):
+    """Both halves of the slot calculation at once: a chain *and* a token."""
+    from cryptography.hazmat.primitives import serialization
+
+    from sigillum.core.credentials import SigningCredential
+
+    require_working_tsa(TSA_URL)
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        cred, chain = _make_credential(tmp)
+        hsm_cred = SigningCredential(
+            certificate=cred.certificate,
+            chain=cred.chain,
+            private_key=None,
+            hsm=_StubHSM(
+                chain.signer_key,
+                cred.certificate.public_bytes(serialization.Encoding.DER),
+            ),
+        )
+        pdf = tmp / "doc.pdf"
+        pdf.write_bytes(make_minimal_pdf())
+        signed = tmp / f"signed-{level.value}.pdf"
+
+        PAdESSigner().sign(pdf, signed, hsm_cred,
+                           SignOptions(level=level, tsa_url=TSA_URL))
+
+        info = PAdESVerifier().verify(signed)
+        assert len(info.signers) == 1
+        s = info.signers[0]
+        assert s.hash_valid is True
+        assert s.signature_valid is True, f"errori: {s.errors}"
