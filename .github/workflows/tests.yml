@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   lint:
-    name: ruff + catalogues
+    name: ruff, versions, catalogues
     if: >-
       github.event_name != 'schedule' &&
       (github.event_name != 'pull_request' ||
@@ -52,6 +52,17 @@ jobs:
       - run: python -m pip install 'ruff==0.17.4'
 
       - run: ruff check .
+
+      # packages.yml compares four of the eight files that name a version:
+      # the spec, pyproject.toml, debian/changelog and CHANGELOG.md. It does
+      # not look at docs/Makefile, the .TH line of docs/sigillum.1, or the
+      # Flatpak metainfo. No release has shipped with those out of step —
+      # but only because they are checked by hand at release time, and the
+      # 0.2.5 release was in fact prompted by noticing the .TH line had gone
+      # stale. This covers all eight, needs nothing but the standard
+      # library, and moves that reading off the checklist.
+      - name: Every file names the same version
+        run: python3 scripts/check_versions.py
 
       # msgfmt lives in `gettext`, which the ubuntu-latest image does not
       # carry (it ships gettext-base at most). A couple of seconds.
