@@ -22,6 +22,7 @@ Three separate failures, all of which have happened:
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -51,16 +52,32 @@ def _statistics(path: Path) -> tuple[int, int, int]:
     result = subprocess.run(  # noqa: S603
         [msgfmt, "--statistics", "--check", str(path), "-o", "/dev/null"],
         capture_output=True, text=True, check=False,
+        # msgfmt translates its own statistics line: under an Italian locale
+        # it says "591 messaggi tradotti." and the patterns below match
+        # nothing, so every count reads zero and this check passes while
+        # verifying nothing. A silent pass is worse than no check at all.
+        env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"},
     )
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "msgfmt ha rifiutato il file")
 
     report = result.stderr  # msgfmt writes its statistics to stderr
-    def count(word: str) -> int:
-        match = re.search(rf"(\d+)\s+{word}", report)
-        return int(match.group(1)) if match else 0
 
-    return count("translated"), count("fuzzy"), count("untranslated")
+    def count(word: str) -> int | None:
+        match = re.search(rf"(\d+)\s+{word}", report)
+        return int(match.group(1)) if match else None
+
+    translated, fuzzy, untranslated = (
+        count("translated"), count("fuzzy"), count("untranslated"),
+    )
+    # msgfmt omits a category when it is empty, so None means zero — except
+    # for `translated`, which it always prints. Missing that one means the
+    # output was not what we think it is, and guessing would hide it.
+    if translated is None:
+        raise RuntimeError(
+            f"output di msgfmt non riconosciuto: {report.strip()!r}"
+        )
+    return translated, fuzzy or 0, untranslated or 0
 
 
 def main() -> int:

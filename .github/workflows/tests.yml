@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   lint:
-    name: ruff
+    name: ruff + catalogues
     if: >-
       github.event_name != 'schedule' &&
       (github.event_name != 'pull_request' ||
@@ -52,6 +52,18 @@ jobs:
       - run: python -m pip install 'ruff==0.17.4'
 
       - run: ruff check .
+
+      # msgfmt lives in `gettext`, which the ubuntu-latest image does not
+      # carry (it ships gettext-base at most). A couple of seconds.
+      - name: Install gettext
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gettext
+
+      # The same check the pre-commit hook runs. It belongs here too: a
+      # contributor who has not installed the hooks bypasses it without
+      # noticing, and a fuzzy entry renders as English at runtime while
+      # looking like a translation in the file.
+      - name: Catalogues compile and are translated
+        run: python3 scripts/check_catalogs.py
 
   pytest:
     name: pytest (Python ${{ matrix.python }})
