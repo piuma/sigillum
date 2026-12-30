@@ -6,6 +6,44 @@ For development tools (pytest, ruff):
 pip install -e .[dev]
 ```
 
+### Pre-commit checks
+
+The cheap half of CI also runs locally, so a mistake costs a second
+instead of a push and a wait. Install the hooks once per clone:
+
+```bash
+pip install pre-commit        # or: dnf install pre-commit
+pre-commit install
+pre-commit install --hook-type pre-push
+```
+
+On commit: ruff, whitespace and file hygiene, a private-key scan, the
+check that all eight files naming a version agree, and the check that the
+translation catalogues compile and are fully translated. All of it in
+well under a second.
+
+On push: the offline test suite as well, since a minute is too long to
+sit on every commit.
+
+Both can be bypassed with `--no-verify` when you know what you are doing.
+To run everything by hand without committing:
+
+```bash
+pre-commit run --all-files
+pre-commit run --hook-stage pre-push --all-files   # includes the suite
+```
+
+The two project-specific checks are plain scripts and work on their own:
+
+```bash
+python3 scripts/check_versions.py
+python3 scripts/check_catalogs.py
+```
+
+Note that the ruff pin in `.pre-commit-config.yaml` must match the one in
+`.github/workflows/tests.yml`. If they drift, the hook passes and CI
+fails, which is the round trip the hook is there to prevent.
+
 ## Trust stores and TSL
 
 National trust lists are discovered through the EU LOTL, so no URL is
@@ -83,15 +121,15 @@ the language based on `$LANG`.
 Fedora Packaging Guidelines (macros `%pyproject_*`, rpmautospec, `%check`
 which excludes network/hardware tests).
 
-```bash 
-TAG=v0.1.0 
-git archive --format=tar.gz --prefix=sigillum-${TAG#v}/ HEAD \ 
--o ~/rpmbuild/SOURCES/sigillum-${TAG#v}.tar.gz 
-rpmbuild -ba packaging/fedora/sigillum.spec 
+```bash
+TAG=v0.1.0
+git archive --format=tar.gz --prefix=sigillum-${TAG#v}/ HEAD \
+-o ~/rpmbuild/SOURCES/sigillum-${TAG#v}.tar.gz
+rpmbuild -ba packaging/fedora/sigillum.spec
 ```
 
-- **DEB (Debian / Ubuntu / Mint):** `debian/` directory in the root — 
-debhelper 13 + `pybuild-plugin-pyproject`, copyright in DEP-5 format. 
+- **DEB (Debian / Ubuntu / Mint):** `debian/` directory in the root —
+debhelper 13 + `pybuild-plugin-pyproject`, copyright in DEP-5 format.
 
 ```bash
 dpkg-buildpackage -us -uc -b

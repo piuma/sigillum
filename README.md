@@ -276,14 +276,14 @@ interactive prompt.
 Available subcommands:
 
 ```bash
-sigillum sign <file> [-o OUT] [--level B|T|LT] [--visible] [--position …] 
-[--image LOGO] [--reason …] [--cert P12 | --lib LIB --cert-id ID] 
+sigillum sign <file> [-o OUT] [--level B|T|LT] [--visible] [--position …]
+[--image LOGO] [--reason …] [--cert P12 | --lib LIB --cert-id ID]
 [--tsa URL --tsa-user U --tsa-password P]
-sigillum verify <file> [--original FILE] [--trusted CA.pem] [--tsa-trusted CA.pem] 
+sigillum verify <file> [--original FILE] [--trusted CA.pem] [--tsa-trusted CA.pem]
 [--check-revocation] [--json]
 sigillum extract <file.p7m> [-o OUT] [--shallow]
 sigillum timestamp <file> [-o OUT] [--format tsr|tsd] [--tsa URL …]
-sigillum encrypt <file> [-o OUT] [--mode sym|asym] [--algo AES-256|AES-128] 
+sigillum encrypt <file> [-o OUT] [--mode sym|asym] [--algo AES-256|AES-128]
 [--recipient CERT.p12]
 sigillum decrypt <file> [-o OUT] [--cert P12 | --lib LIB --cert-id ID]
 sigillum tsl-import
@@ -582,5 +582,3 @@ Please do not report a security problem in a public issue.
 This program is released under the terms of the GNU General Public License (GNU GPL), either version 3.0, or (at your option) any later version.
 
 You can find a copy of the license in the file LICENSE.
-
-

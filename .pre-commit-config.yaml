@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Danilo Abbasciano <danilo@piumalab.org>
+#
+# Local checks that mirror the cheap half of CI, so a mistake costs a
+# second instead of a push and a wait. Install once:
+#
+#     pre-commit install && pre-commit install --hook-type pre-push
+#
+# Everything under `pre-commit` runs in well under a second. The test
+# suite takes over a minute, so it runs on push instead — see the bottom
+# of this file. To bypass in an emergency: `git commit --no-verify`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        # Catalogues are generated; whitespace in them is msgmerge's business.
+        exclude: '\.(po|pot)$'
+      - id: end-of-file-fixer
+        exclude: '\.(po|pot)$'
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-xml
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      # This project generates .p12 and .pem files for tests, and since
+      # 0.3.1 the interface can write a credential wherever the user
+      # points it — including into this working tree.
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Pinned to the version `.github/workflows/tests.yml` pins. A newer
+    # ruff finds new things, which is good in its own time and bad as a
+    # surprise: if these two drift, the hook passes and CI fails, which
+    # is precisely the round trip the hook exists to prevent.
+    rev: v0.17.4
+    hooks:
+      # `ruff-check`, not the `ruff` alias, and no args: the hook already
+      # runs `ruff check --force-exclude`, so passing `check` made it look
+      # for a file by that name.
+      - id: ruff-check
+
+  - repo: local
+    hooks:
+      - id: versions-agree
+        name: every file names the same version
+        entry: python3 scripts/check_versions.py
+        language: system
+        pass_filenames: false
+        # Only worth re-running when one of the eight could have changed.
+        files: >-
+          (?x)^(
+            pyproject\.toml
+            |src/sigillum/__init__\.py
+            |docs/(Makefile|sigillum\.1)
+            |packaging/fedora/sigillum\.spec
+            |debian/changelog
+            |packaging/flatpak/.*\.metainfo\.xml
+            |CHANGELOG\.md
+          )$
+
+      - id: catalogues-translated
+        name: translation catalogues compile and are complete
+        entry: python3 scripts/check_catalogs.py
+        language: system
+        pass_filenames: false
+        files: '\.(po|pot)$'
+
+  - repo: local
+    hooks:
+      - id: pytest-offline
+        name: offline test suite
+        entry: python3 -m pytest -q -m "not network and not hardware"
+        language: system
+        pass_filenames: false
+        always_run: true
+        # Over a minute: too slow to sit on every commit, cheap once per
+        # push. `git push --no-verify` skips it.
+        stages: [pre-push]

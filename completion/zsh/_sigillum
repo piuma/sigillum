@@ -216,4 +216,3 @@ else
   # autoload from fpath, call function directly
   _shtab_sigillum "$@"
 fi
-
